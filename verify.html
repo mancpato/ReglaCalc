@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- verify.html — Corre las pruebas de tests.js en el navegador.
+     No usa p5. Se abre con doble clic (file://).
+     verify-node.js lee de aquí la lista de scripts: cada script nuevo
+     que necesiten las pruebas se agrega aquí, en orden de carga. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Regla de cálculo: pruebas</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #111; }
+  table { border-collapse: collapse; margin-bottom: 1.5rem; }
+  th, td { border: 1px solid #bbb; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+  .si { color: #166534; font-weight: bold; }
+  .no { color: #B91C1C; font-weight: bold; }
+  #resumen { font-size: 1.2rem; font-weight: bold; }
+</style>
+<script src="src/util.js"></script>
+<script src="src/scales.js"></script>
+<script src="tests.js"></script>
+</head>
+<body>
+<h1>Pruebas numéricas</h1>
+<p id="resumen">Corriendo…</p>
+<h2>Pruebas</h2>
+<table id="pruebas">
+  <tr><th></th><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th>Tolerancia</th></tr>
+</table>
+<h2>Controles negativos (cada uno debe fallar)</h2>
+<table id="controles">
+  <tr><th></th><th>Prueba</th><th>Defecto sembrado</th><th>Obtenido</th></tr>
+</table>
+<script>
+  // Muestra en tablas lo que devuelve Tests.runAll().
+  (function () {
+    function fila(tabla, celdas, ok) {
+      var tr = document.createElement('tr');
+      celdas.forEach(function (texto, i) {
+        var td = document.createElement('td');
+        td.textContent = texto;
+        if (i === 0) td.className = ok ? 'si' : 'no';
+        tr.appendChild(td);
+      });
+      document.getElementById(tabla).appendChild(tr);
+    }
+    var resumen = document.getElementById('resumen');
+    try {
+      var r = Tests.runAll();
+      r.pruebas.forEach(function (p) {
+        fila('pruebas', [p.pasa ? '✓' : '✗', p.id + '. ' + p.nombre, p.esperado, p.obtenido, p.tolerancia], p.pasa);
+      });
+      r.controles.forEach(function (c) {
+        fila('controles', [c.falla ? '✓ falla' : '✗ no falla', String(c.id), c.defecto, c.obtenido], c.falla);
+      });
+      resumen.textContent = r.aprobado ? 'RESULTADO: APROBADO' : 'RESULTADO: NO APROBADO';
+      resumen.className = r.aprobado ? 'si' : 'no';
+    } catch (err) {
+      resumen.textContent = 'Error al correr las pruebas: ' + err.message;
+      resumen.className = 'no';
+    }
+  })();
+</script>
+</body>
+</html>
