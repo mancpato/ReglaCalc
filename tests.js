@@ -12,7 +12,8 @@
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
 // Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
-// Pruebas 7 a 11: generador de marcas; reciben una variante, un objeto
+// Pruebas 7 a 12: generador de marcas y cifras de lectura; reciben una
+// variante, un objeto
 // que vacío significa la corrida normal y que en los controles
 // negativos cambia un argumento del generador o del texto.
 
@@ -467,6 +468,33 @@ var Tests = (function () {
   }
 
   // ---------------------------------------------------------------
+  // 12. Lectura digital: los dos ejemplos de la sección 12.1 dan
+  //     "1.50" (D, x = 1.5, rho = 1600) y "90" (S, u = 1, rho = 1600).
+  //     formatAt con q >= 0 no lanza excepción y redondea al múltiplo
+  //     de 10^q (casos escritos a mano). El control negativo lee con
+  //     diez veces la densidad.
+  // ---------------------------------------------------------------
+  function prueba12(v) {
+    var rho = 1600 * (v.rhoMult || 1);
+    var D = Scales.get('D'), S = Scales.get('S');
+    var fallas = [], obtenidos = [];
+    function caso(nombre, f, esperado) {
+      var t;
+      try { t = f(); } catch (err) { t = 'excepción: ' + err.message; }
+      obtenidos.push(nombre + ' = "' + t + '"');
+      if (t !== esperado) fallas.push(nombre + ': esperado "' + esperado + '", obtenido "' + t + '"');
+    }
+    caso('D en 1.5', function () { var u = D.valToU(1.5); return Util.formatAt(D.uToVal(u), Util.readoutStep(D, u, rho)); }, '1.50');
+    caso('S en u = 1', function () { return Util.formatAt(S.uToVal(1), Util.readoutStep(S, 1, rho)); }, '90');
+    caso('formatAt(1234.5, 2)', function () { return Util.formatAt(1234.5, 2); }, '1200');
+    caso('formatAt(87.6, 1)', function () { return Util.formatAt(87.6, 1); }, '90');
+    caso('formatAt(7.4, 0)', function () { return Util.formatAt(7.4, 0); }, '7');
+    return resultado(12, 'Lectura digital', fallas.length === 0,
+      '"1.50", "90", "1200", "90", "7"',
+      fallas.length === 0 ? obtenidos.join('; ') : fallas.join('; '), 'igualdad exacta');
+  }
+
+  // ---------------------------------------------------------------
   // Controles negativos: cada prueba corre sobre un catálogo con un
   // defecto sembrado y debe fallar.
   // ---------------------------------------------------------------
@@ -497,7 +525,9 @@ var Tests = (function () {
     { prueba: prueba10, defecto: 'texto escrito desde el flotante uToVal(u)',
       cat: function () { return { textoDesdeFlotante: true }; } },
     { prueba: prueba11, defecto: 'segunda vista generada con rho = 80 000',
-      cat: function () { return { rho2: 80000 }; } }
+      cat: function () { return { rho2: 80000 }; } },
+    { prueba: prueba12, defecto: 'lectura con rho = 16 000 en lugar de 1600',
+      cat: function () { return { rhoMult: 10 }; } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
@@ -505,7 +535,7 @@ var Tests = (function () {
   function runAll() {
     var catalogo = { get: Scales.get };
     var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
-                   prueba7, prueba8, prueba9, prueba10, prueba11].map(function (f, i) {
+                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12].map(function (f, i) {
       try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });

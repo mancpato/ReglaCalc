@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 2 hecho (commit «Paso 2: generador de marcas»): pruebas 1 a 11 y sus once controles negativos aprobados en Node 20.
-- Lo siguiente: paso 3 (`Util.readoutStep` y `Util.formatAt`, prueba 12, `verify.html` en el navegador; cierra el hito 1).
-- Abierto: nada.
+- Hito 1 cerrado (commit «Paso 3: cifras de lectura; cierra el hito 1»): pruebas 1 a 12 y sus doce controles negativos aprobados en Node 20.
+- Lo siguiente: paso 4 (esqueleto de la página, p5.js 1.11.x en `lib/`, `state.js`, `view.js`, `layout.js`, `sketch.js`).
+- Abierto: Miguel confirma APROBADO en `verify.html` en el navegador.
 
 ## Conductas verificadas
 

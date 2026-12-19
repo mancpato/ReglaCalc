@@ -12,8 +12,7 @@
 // debajo de 2^53. Si no, lanzan un error explícito en lugar de perder
 // precisión en silencio.
 //
-// Las funciones de cifras de lectura (readoutStep, formatAt) se agregan
-// en el paso 3 del plan.
+//   - Cifras de la lectura digital (readoutStep, formatAt, sección 12.1).
 
 var Util = (function () {
   'use strict';
@@ -199,6 +198,44 @@ var Util = (function () {
     return { n: (x.n % 5 === 0) ? 5 : 1, e: x.e };
   }
 
+  // ---------------------------------------------------------------
+  // Cifras de la lectura digital (sección 12.1)
+  // ---------------------------------------------------------------
+
+  // Exponente q de la última cifra que vale la pena mostrar al leer la
+  // escala en u con densidad efectiva rhoEf (px por unidad de u): el
+  // orden de magnitud de lo que cambia el valor al mover un píxel.
+  // Se toma el mayor de los cambios hacia la izquierda y hacia la
+  // derecha; si uno sale de la extensión de la escala, se usa el otro.
+  // q se acota por arriba con el orden de magnitud del mayor valor de
+  // la escala, para que siempre quede al menos el primer dígito.
+  // Devuelve null si u está fuera de la extensión.
+  function readoutStep(escala, u, rhoEf) {
+    if (!(rhoEf > 0)) throw new Error('Util.readoutStep: densidad no positiva: ' + rhoEf);
+    var e0 = escala.extU[0], e1 = escala.extU[1];
+    if (u < e0 || u > e1) return null;
+    var x = escala.uToVal(u), h = 1 / rhoEf;
+    var dx = 0;
+    if (u + h <= e1) dx = Math.max(dx, Math.abs(escala.uToVal(u + h) - x));
+    if (u - h >= e0) dx = Math.max(dx, Math.abs(x - escala.uToVal(u - h)));
+    if (!(dx > 0)) throw new Error('Util.readoutStep: sin diferencia disponible en u = ' + u);
+    var mayorValor = Math.max(Math.abs(escala.uToVal(e0)), Math.abs(escala.uToVal(e1)),
+                              Math.abs(escala.domain[0]), Math.abs(escala.domain[1]));
+    var qMax = Math.floor(Math.log10(mayorValor));
+    return Math.min(Math.ceil(Math.log10(dx)), qMax);
+  }
+
+  // Escribe x con su última cifra en la posición 10^q. Con q < 0 usa
+  // toFixed; con q >= 0 redondea al múltiplo de 10^q y escribe un
+  // entero. Nunca llama toFixed con argumento negativo, que lanza
+  // una excepción.
+  function formatAt(x, q) {
+    if (!Number.isInteger(q)) throw new Error('Util.formatAt: q no entero: ' + q);
+    if (q < 0) return x.toFixed(Math.min(-q, 20));
+    var p = Math.pow(10, q);
+    return (Math.round(x / p) * p).toFixed(0);
+  }
+
   return {
     dec: dec,
     decKey: decKey,
@@ -217,6 +254,8 @@ var Util = (function () {
     ladderCeil: ladderCeil,
     rangeFromIndex: rangeFromIndex,
     rangeIndex: rangeIndex,
-    characteristic: characteristic
+    characteristic: characteristic,
+    readoutStep: readoutStep,
+    formatAt: formatAt
   };
 })();
