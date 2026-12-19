@@ -311,6 +311,48 @@ var Render = (function () {
     rect(xa, 1, xb - xa, altoFranja - 2);
   }
 
+  // Capa 8: recta de logaritmos (sección 12.3) en la franja de 60 px
+  // que empieza en y. Lo que se dibuja lo calcula Panels.recta, sin p5:
+  // el tramo [0, 1] resaltado con el color del cuerpo, las barras (log F
+  // y, seguida, log C en el renglón 1, en escalera porque con F < 1 se
+  // traslapan; log D en el renglón 2), sus rótulos si caben y el eje
+  // con las marcas cada 0.1. No responde al puntero.
+  function rectaLog(ctx, y) {
+    var tm = ctx.tm, P = Layout.PX.recta, h = P.letra;
+    textFont(FUENTE);
+    textSize(h);
+    var r = Panels.recta(ctx.e, ctx.v, { anchoTexto: function (t) { return textWidth(t); } });
+    noStroke();
+    if (r.tramo) {
+      fill(tm.cuerpo);
+      rect(r.tramo[0], y, r.tramo[1] - r.tramo[0], Layout.PX.rectaLog);
+    }
+    var yRenglon = { F: P.yF, C: P.yC, D: P.yD }, colores = { F: tm.rectaF, C: tm.rectaC, D: tm.rectaD };
+    textAlign(CENTER, CENTER);
+    r.barras.forEach(function (b) {
+      var x0 = Math.min(b.xIni, b.xFin), w = Math.abs(b.xFin - b.xIni);
+      if (w <= 0) return;
+      var yb = y + yRenglon[b.id];
+      fill(colores[b.id]);
+      rect(x0, yb, w, P.altoBarra);
+      if (b.rotuloVisible) {
+        fill(tm.cuerpo);
+        text(b.rotulo, x0 + w / 2, yb + P.altoBarra / 2);
+      }
+    });
+    stroke(tm.tintaNegra);
+    strokeWeight(1);
+    line(0, y + P.yEje, ctx.v.ancho, y + P.yEje);
+    textAlign(CENTER, TOP);
+    r.marcas.forEach(function (m) {
+      stroke(tm.tintaNegra);
+      line(m.x, y + P.yEje, m.x, y + P.yEje + P.largoMarca);
+      noStroke();
+      fill(tm.tintaNegra);
+      text(m.texto, m.x, y + P.yEje + P.largoMarca);
+    });
+  }
+
   return { contexto: contexto, marcas: marcas, fondos: fondos, escalas: escalas, puentes: puentes,
-           vistaGeneral: vistaGeneral, altoLetra: altoLetra };
+           vistaGeneral: vistaGeneral, rectaLog: rectaLog, altoLetra: altoLetra };
 })();

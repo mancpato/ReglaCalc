@@ -19,6 +19,7 @@ var Programa = {
   vista: null,      // resultado de View.compute
   geo: null,        // resultado de Layout.vertical
   y0: 0,            // y en px del borde superior del cuerpo
+  yRecta: 0,        // y en px de la franja de la recta de logaritmos
   medir: /[?&]medir\b/.test(window.location.search),
   tiempos: [],      // tiempos de dibujo en ms, si medir
 
@@ -48,8 +49,8 @@ function recalcular() {
   Programa.geo = Layout.vertical(e.mode, e.side, e.vernierOn ? e.vernierScaleId : null);
   var py = Programa.vista.py;
   Programa.y0 = Layout.PX.franjaVista + Math.ceil((MM.perillaCursor[1] + MM.barraMarco) * py);
-  var alto = Programa.y0 + Math.ceil((Programa.geo.alto + MM.barraMarco) * py) + 2 +
-             (e.panelLogLine ? Layout.PX.rectaLog : 0);
+  Programa.yRecta = Programa.y0 + Math.ceil((Programa.geo.alto + MM.barraMarco) * py) + 2;
+  var alto = Programa.yRecta + (e.panelLogLine ? Layout.PX.rectaLog : 0);
   return { ancho: ancho, alto: alto };
 }
 
@@ -83,6 +84,7 @@ function draw() {
   Cursor.marco(ctx);        // capa 7
   Cursor.puntoTomado(ctx, Interaction.puntoTomado());
   Render.vistaGeneral(ctx); // capa 8
+  if (Programa.estado.panelLogLine) Render.rectaLog(ctx, Programa.yRecta);
   Panels.actualizar(Programa.estado, Programa.vista, tm);
   Interaction.sincronizarControles(Programa.estado);
   if (Programa.medir) {

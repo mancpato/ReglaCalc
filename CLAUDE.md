@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 15 hecho y hito 4 cerrado (commit «Paso 15: volteo y tabla con operaciones; cierra el hito 4»): tecla F y botón "Voltear", 90 forzado en S, tabla de lectura con fórmula y operación; pruebas 1 a 13 aprobadas en 6.2 s.
-- Lo siguiente: hito 5 (paneles, estado y uso didáctico).
-- Abierto: revisión a ojo de Miguel de los hitos 3 y 4 y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
+- Paso 16 hecho (commit «Paso 16: panel de factor y recta de logaritmos»): panel de factor con aviso de C fuera de la escala (`Panels.factor`), recta de logaritmos calculada sin p5 (`Panels.recta`) y dibujada en la capa 8 (`Render.rectaLog`); pruebas 1 a 13 aprobadas.
+- Lo siguiente: paso 17 (estado en la dirección, prueba 14 y configuraciones Exploración, Práctica y Clásica).
+- Abierto: revisión a ojo de Miguel del paso 16, de los hitos 3 y 4 y de los pasos 4 a 9; pellizco en un teléfono; medición del hito 2 en la PC y en Firefox.
 
 ## Conductas verificadas
 

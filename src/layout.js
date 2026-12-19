@@ -47,6 +47,11 @@ var Layout = (function () {
     margenVistaGeneral: 4, // espacio arriba y abajo del cuerpo en la franja
     anchoMinVisible: 4,    // ancho mínimo del rectángulo visible en la franja
     rectaLog: 60,
+    // Recta de logaritmos, en px desde el borde superior de su franja:
+    // y y alto de los renglones (log F arriba y log C abajo de él, en
+    // escalera; log D en el renglón 2), el eje con sus marcas y el alto
+    // de letra de los rótulos.
+    recta: { yF: 2, yC: 15, yD: 30, altoBarra: 13, yEje: 46, largoMarca: 3, letra: 11 },
     sombraMarco: 3
   };
 
@@ -88,24 +93,30 @@ var Layout = (function () {
   // Colores de la sección 8.5. El tinte del cristal lleva su opacidad.
   // vistaGeneral es el color del rectángulo visible en la franja de
   // vista general (sección 8.6), elegido para contrastar con el cuerpo.
+  // rectaF, rectaC y rectaD son las barras de log F, log C y log D de
+  // la recta de logaritmos (12.3); ninguna es la tinta roja, y sus
+  // rótulos se escriben con el color del cuerpo, que contrasta con ellas.
   var TEMAS = {
     ivory: {
       fondo: '#D9D4C7', cuerpo: '#F4EFE1', reglilla: '#F8F4EA', puente: '#E4DDCB',
       tintaNegra: '#111111', tintaRoja: '#B91C1C',
       tinte: ['#9FC3D6', 0.20], lineaCursor: '#000000', marcoCursor: '#6B7280',
-      vistaGeneral: '#2563EB'
+      vistaGeneral: '#2563EB',
+      rectaF: '#1E5AA8', rectaC: '#2E7D4F', rectaD: '#6B3FA0'
     },
     yellow: {
       fondo: '#BFB39A', cuerpo: '#F2D648', reglilla: '#F5DC5C', puente: '#DCC23C',
       tintaNegra: '#111111', tintaRoja: '#A31515',
       tinte: ['#7FA8C0', 0.20], lineaCursor: '#000000', marcoCursor: '#4B5563',
-      vistaGeneral: '#1D4ED8'
+      vistaGeneral: '#1D4ED8',
+      rectaF: '#1E4E8C', rectaC: '#256B42', rectaD: '#5B3488'
     },
     dark: {
       fondo: '#0F1216', cuerpo: '#1E2228', reglilla: '#252A31', puente: '#171A1F',
       tintaNegra: '#E8E6DF', tintaRoja: '#F87171',
       tinte: ['#FFFFFF', 0.08], lineaCursor: '#F5F5F5', marcoCursor: '#9CA3AF',
-      vistaGeneral: '#60A5FA'
+      vistaGeneral: '#60A5FA',
+      rectaF: '#7DB3F5', rectaC: '#6FD39B', rectaD: '#C3A0F0'
     }
   };
 

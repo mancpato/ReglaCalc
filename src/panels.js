@@ -1,9 +1,11 @@
 // panels.js — Paneles de texto en HTML.
 //
 // Papel del archivo: escribir en el div #paneles lo que no se dibuja en
-// el canvas. En este paso: la lectura digital (sección 12.1) y, si la
-// página se abrió con ?medir, el tiempo de dibujo por cuadro. El panel
-// de factor y el ejercicio llegan en el hito 5.
+// el canvas: la lectura digital (sección 12.1), el panel de factor
+// (12.2) y, si la página se abrió con ?medir, el tiempo de dibujo por
+// cuadro. También calcula, sin p5, lo que dibuja la recta de
+// logaritmos (12.3): Panels.recta da las barras y las marcas del eje, y
+// Render.rectaLog las pinta. El ejercicio llega en el paso 18.
 //
 // La lectura de cada escala se toma en la línea del cursor: en un
 // estator u = cursorU; en la reglilla u = cursorU − slideU. Las cifras
@@ -29,6 +31,7 @@ var Panels = (function () {
   var filas = {};        // id de escala -> { tr, valor, operacion }
   var idsActuales = '';  // ids de la cara dibujada, para rehacer la tabla
   var medicion = null;   // <p> del tiempo de dibujo
+  var panelFactor = null; // <div> del panel de factor
 
   var GRAD = Math.PI / 180;
 
@@ -175,7 +178,7 @@ var Panels = (function () {
   }
 
   // Actualiza la lectura digital con el estado y la vista actuales.
-  function actualizar(estado, vista, tm) {
+  function actualizarLectura(estado, vista, tm) {
     var ids = Scales.idsOf(estado.mode, estado.side);
     if (ids.join(',') !== idsActuales) armarTabla(ids, tm);
     tabla.style.display = estado.showReadout ? '' : 'none';
@@ -200,6 +203,133 @@ var Panels = (function () {
     });
   }
 
+  // Actualiza todos los paneles HTML: la lectura digital y el factor.
+  function actualizar(estado, vista, tm) {
+    actualizarLectura(estado, vista, tm);
+    actualizarFactor(estado, vista);
+  }
+
+  // ---------------------------------------------------------------
+  // Panel de factor (12.2) y recta de logaritmos (12.3)
+  // ---------------------------------------------------------------
+
+  // Texto de un número con el signo menos tipográfico, sin "−0".
+  function conMenos(t) {
+    if (Number(t) === 0) t = t.replace('-', '');
+    return t.replace('-', '−');
+  }
+
+  // Un valor de u (un logaritmo) escrito con las cifras de L en esa u y
+  // densidad rho. L solo existe en [0, 1]; como es lineal, sus cifras no
+  // dependen de u, y fuera de ese tramo se evalúa en la u acotada.
+  function textoU(u, rho) {
+    var L = Scales.get('L');
+    var q = Util.readoutStep(L, Math.min(L.extU[1], Math.max(L.extU[0], u)), rho);
+    return conMenos(Util.formatAt(u, q));
+  }
+
+  // Contenido del panel de factor para el estado e y la vista v, sin DOM.
+  // Cifras: las de D en u = slideU, con densidad rho (el factor no se lee
+  // en la línea del cursor, así que no cuenta el aumento). Si slideU < 0
+  // se evalúa D en slideU + 1, donde se lee 10F, y F lleva un decimal
+  // más; F² lleva las cifras de A en la misma u, que lee F² (o 100F²,
+  // y entonces F² lleva dos decimales más).
+  // Devuelve { F, logF, diezF, F2, aviso, lineas }: textos, o null si no
+  // aplican; aviso es { uC, uOtro, suma } si cursorU − slideU sale de
+  // [0, 1]: suma es +1 o −1, lo que hay que sumar a u en C al pasar al
+  // otro índice.
+  function factor(e, v) {
+    var s = e.slideU, rho = v.rho, neg = s < 0;
+    var uD = neg ? s + 1 : s, F = Math.pow(10, s);
+    var qD = Util.readoutStep(Scales.get('D'), uD, rho);
+    var r = { F: null, logF: textoU(s, rho), diezF: null, F2: null, aviso: null, lineas: [] };
+    if (qD !== null) {
+      r.F = Util.formatAt(F, neg ? qD - 1 : qD);
+      if (neg) r.diezF = Util.formatAt(10 * F, qD);
+    }
+    var ids = Scales.idsOf(e.mode, e.side);
+    if (ids.indexOf('A') >= 0 && ids.indexOf('B') >= 0) {
+      var qA = Util.readoutStep(Scales.get('A'), uD, rho);
+      if (qA !== null) r.F2 = Util.formatAt(F * F, neg ? qA - 2 : qA);
+    }
+    var uC = e.cursorU - s;
+    if (uC < 0 || uC > 1) {
+      var suma = uC > 1 ? -1 : 1;
+      r.aviso = { uC: textoU(uC, rho), uOtro: textoU(uC + suma, rho), suma: suma };
+    }
+    r.lineas.push('D = F · C, con F = 10^slideU = ' + (r.F === null ? '—' : r.F));
+    r.lineas.push('log F = ' + r.logF);
+    if (r.diezF !== null) r.lineas.push('F < 1: el índice derecho queda sobre 10F = ' + r.diezF + ' en D.');
+    if (r.F2 !== null) r.lineas.push('A = F² · B, con F² = ' + r.F2);
+    if (r.aviso) {
+      r.lineas.push('La lectura en C salió de la escala: queda en u = ' + r.aviso.uC + '. Pasar al otro ' +
+        'índice equivale a ' + (suma > 0 ? 'sumar 1 en u (multiplicar por 10)' : 'restar 1 en u (dividir entre 10)') +
+        ': la misma lectura queda en u = ' + r.aviso.uOtro + '.');
+    }
+    return r;
+  }
+
+  // Escribe el panel de factor en #paneles, después de la tabla.
+  function actualizarFactor(estado, vista) {
+    if (!panelFactor) {
+      panelFactor = document.createElement('div');
+      panelFactor.className = 'factor';
+      contenedor().appendChild(panelFactor);
+    }
+    panelFactor.style.display = estado.panelFactor ? '' : 'none';
+    if (!estado.panelFactor) return;
+    panelFactor.textContent = '';
+    factor(estado, vista).lineas.forEach(function (t, i) {
+      var p = document.createElement('p');
+      if (i === 0) {                         // el exponente de 10^slideU, levantado
+        var k = t.indexOf('^slideU');
+        p.appendChild(document.createTextNode(t.slice(0, k)));
+        var sup = document.createElement('sup');
+        sup.textContent = 'slideU';
+        p.appendChild(sup);
+        p.appendChild(document.createTextNode(t.slice(k + 7)));
+      } else p.textContent = t;
+      panelFactor.appendChild(p);
+    });
+  }
+
+  // Lo que dibuja la recta de logaritmos para el estado e y la vista v,
+  // sin p5. El eje es lineal en u sobre todo el intervalo visible; las
+  // marcas van cada 0.1, rotuladas como logaritmos ("−0.3", "0", "1.2").
+  // Barras, con x en px de View.uToX, recortadas al canvas (o a
+  // op.recorte = [x0, x1]) y nunca a [0, 1]:
+  //   renglón 1: F de 0 a slideU (log F) y C de slideU a cursorU (log C);
+  //   renglón 2: D de 0 a cursorU (log D).
+  // xFin < xIni si la barra es negativa. El rótulo ("log F = −0.300",
+  // cifras de L) lleva rotuloVisible si cabe dentro de la parte visible
+  // de la barra con el margen de los números a cada lado; anchoTexto(t)
+  // da su ancho en px (sin él se estima con 0.6 × la letra de la recta
+  // por carácter).
+  // tramo es [x0, x1] del tramo [0, 1] recortado, o null si no se ve.
+  function recta(e, v, op) {
+    op = op || {};
+    var rec = op.recorte || [0, v.ancho];
+    var ancho = op.anchoTexto || function (t) { return t.length * 0.6 * Layout.PX.recta.letra; };
+    var m = Layout.PX.margenNumero;
+    function corta(x) { return Math.min(rec[1], Math.max(rec[0], x)); }
+    var vis = View.visibleU(v), marcas = [];
+    for (var k = Math.ceil(vis[0] * 10 - 1e-9); k <= Math.floor(vis[1] * 10 + 1e-9); k++) {
+      marcas.push({ x: View.uToX(v, k / 10), texto: conMenos(Util.decToString(k, -1)) });
+    }
+    var t0 = corta(View.uToX(v, 0)), t1 = corta(View.uToX(v, 1));
+    function barra(id, renglon, ua, ub) {
+      var xi = corta(View.uToX(v, ua)), xf = corta(View.uToX(v, ub));
+      var rot = 'log ' + id + ' = ' + textoU(ub - ua, v.rho);
+      return { id: id, renglon: renglon, xIni: xi, xFin: xf, rotulo: rot,
+               rotuloVisible: ancho(rot) + 2 * m <= Math.abs(xf - xi) };
+    }
+    return {
+      marcas: marcas,
+      tramo: t1 > t0 ? [t0, t1] : null,
+      barras: [barra('F', 1, 0, e.slideU), barra('C', 1, e.slideU, e.cursorU), barra('D', 2, 0, e.cursorU)]
+    };
+  }
+
   // Muestra la mediana y el máximo de los tiempos de dibujo (ms).
   function mostrarMedicion(tiempos) {
     if (!medicion) {
@@ -214,5 +344,5 @@ var Panels = (function () {
   }
 
   return { actualizar: actualizar, mostrarMedicion: mostrarMedicion, lectura: lectura,
-           operacion: operacion, OPERACIONES: OPERACIONES };
+           operacion: operacion, OPERACIONES: OPERACIONES, factor: factor, recta: recta };
 })();

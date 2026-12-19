@@ -50,3 +50,7 @@
 - D48. La tabla de lectura agrega la fórmula de cada escala y la operación hecha con los números leídos, referida a D en el cuerpo y a C en la reglilla (lo pidió Miguel; la sección 12.1 solo pedía el valor). En la cara B, que no tiene C, se usa la lectura que tendría la fila de C.
 - D49. El 90 de S va en `forcedLabels`, con su rojo 0, para que el extremo de la escala siempre tenga número; `render.js` dibuja los números forzados.
 - D50. La operación de la tabla termina siempre en el número de la columna, y se escribe "≈" en vez de "=" cuando la cuenta hecha con la lectura redondeada de D o C no da ese número al redondearla (pasa en un 25 a 40 % de las posiciones, con hasta 5 unidades de la última cifra). Lo eligió Miguel en lugar de escribir D o C con más cifras que su fila.
+- D51. La recta de logaritmos va en dos renglones: log F seguido de log C arriba y log D abajo, para que la suma se vea por longitudes. Dentro del renglón 1, log C va un poco más abajo que log F (en escalera), porque con F < 1 las dos barras se traslapan.
+- D52. El aviso de C fuera de la escala va en el panel HTML de factor, no en la franja de 60 px.
+- D53. Con F < 1, las cifras del panel se toman de D en slideU + 1, y F lleva un decimal más; F² lleva las cifras de A en esa u y, con F < 1, dos decimales más. El panel y la recta usan rho, no rho_ef, porque no se leen en la línea del cursor.
+- D54. Los rótulos de la recta usan las cifras de L, la escala lineal en u; fuera de [0, 1] se evalúa L en la u acotada, porque sus cifras no dependen de u.
