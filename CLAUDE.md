@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 4 hecho (commit «Paso 4: esqueleto de la página»): cuerpo vacío, estado, vista y geometría; p5.js 1.11.13 en `lib/`; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 5 (`src/render.js`, las 7 escalas básicas dibujadas a zoom 1).
-- Abierto: Miguel revisa a ojo la página en Chrome y Firefox, y `verify.html` del hito 1.
+- Paso 5 hecho (commit «Paso 5: escalas dibujadas»): `src/render.js` dibuja las 7 escalas básicas con marcas, números, constantes, nombres y fórmulas; pruebas 1 a 12 aprobadas.
+- Lo siguiente: ajustes de geometría que pida Miguel tras revisar a ojo; luego paso 6 (`cursor.js` e `interaction.js`).
+- Abierto: Miguel revisa a ojo las pantallas de los pasos 4 y 5 en Chrome y Firefox, y `verify.html` del hito 1.
 
 ## Conductas verificadas
 

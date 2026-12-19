@@ -14,3 +14,5 @@
 - D12. En memoria, los interruptores del estado son booleanos; en la dirección se escriben como 0 o 1, y los números con hasta 6 decimales.
 - D13. `State.normalize` solo rechaza un `viewCenterU` fuera de [−1.2, 2.2]; el acotado de la sección 11.5 lo hace `View.clampCenter`, que conoce el ancho visible.
 - D14. Mientras no existe `render.js` (paso 5), `sketch.js` dibuja el cuerpo vacío.
+- D15. En la regla dibujada solo llevan número las marcas de rango 0 y 1 (opción `rangoMaxNumero` de `Ticks.generate`, que `render.js` pone en 1); la regla de la sección 7.4 sola numeraba casi todas las marcas finas con un dígito suelto. Al hacer zoom los rangos se recalculan con la nueva densidad y aparecen más números.
+- D16. Las constantes se dibujan con una marca de rango 1 y su rótulo en letra grande.

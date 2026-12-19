@@ -28,6 +28,7 @@ var Ticks = (function () {
     numeros: true,     // calcular qué marcas llevan número (7.4)
     altoLetra: [12, 9],// alto de letra: rangos 0 y 1, y rangos finos
     margen: 4,         // espacio libre a cada lado de un número
+    rangoMaxNumero: Infinity, // solo llevan número las marcas de rango <= este
     anchoTexto: null   // function (texto, rango) -> ancho; null: estimado
   };
 
@@ -288,8 +289,8 @@ var Ticks = (function () {
 
   // Números (7.4): constantes y forcedLabels primero; luego las marcas
   // por rango, de izquierda a derecha dentro de cada rango. Una marca
-  // lleva número si su texto, más el margen a cada lado, no se encima
-  // con un número ya colocado.
+  // lleva número si su rango no pasa de rangoMaxNumero y su texto, más
+  // el margen a cada lado, no se encima con un número ya colocado.
   function asignarNumeros(escala, rho, op, marcas) {
     var ancho = op.anchoTexto || anchoEstimado(op);
     var ocupados = [];                                       // [izq, der] ordenados por izq
@@ -320,6 +321,7 @@ var Ticks = (function () {
     var orden = marcas.slice().sort(function (p, q) { return p.rango - q.rango || p.u - q.u; });
     var noventa = { n: 90, e: 0 };
     orden.forEach(function (m) {
+      if (m.rango > op.rangoMaxNumero) return;
       var w = ancho(m.texto, m.rango), comp = null;
       if (escala.complementLabels) {
         var cd = Util.decSub(noventa, m);
