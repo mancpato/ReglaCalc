@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 18 hecho (commit «Paso 18: ejercicio con análisis de error»): `Panels.ejercicio` (sin p5 ni DOM) y su panel, prueba 15; pruebas 1 a 15 aprobadas en 6.2 s.
-- Lo siguiente: paso 19 (temas amarillo y oscuro, revisión final); cierra el hito 5.
-- Abierto: revisión a ojo de Miguel de los pasos 16 a 18, de los hitos 3 y 4 y de los pasos 4 a 9; pellizco en un teléfono; medición del hito 2 en la PC y en Firefox.
+- Paso 19 hecho, hito 5 y plan cerrados (commit «Paso 19: temas y cierre; cierra el hito 5»): selector de tema, página HTML con las variables del tema, prueba 16 de contraste; pruebas 1 a 16 aprobadas en 6.2 s.
+- Lo siguiente: las revisiones manuales de Miguel; luego, si se decide, la lista "Posterior" de la sección 14.
+- Abierto: pellizco en un teléfono; medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9, 16 a 19, de los hitos 3 y 4 y de los tres temas en las tres máquinas.
 
 ## Conductas verificadas
 

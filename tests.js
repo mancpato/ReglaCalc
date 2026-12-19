@@ -12,8 +12,9 @@
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
 // Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
-// Pruebas 7 a 15: generador de marcas, cifras de lectura, nonio, estado
-// en la dirección y ejercicio con análisis de error; reciben una
+// Pruebas 7 a 16: generador de marcas, cifras de lectura, nonio, estado
+// en la dirección, ejercicio con análisis de error y contraste de los
+// temas; reciben una
 // variante, un objeto
 // que vacío significa la corrida normal y que en los controles
 // negativos cambia un argumento del generador o del texto.
@@ -662,7 +663,10 @@ var Tests = (function () {
   //       v en [0.01, 1000] (uniformes en log), slideU en [−1.05, 1.05]
   //       y cursorU en [−0.06, 1.06]: el producto de los factores (en
   //       la división, el de la reglilla divide) es 1 + ε_total con
-  //       error relativo < 1e-12;
+  //       error relativo < 1e-12; y, para que no cuadre solo por
+  //       construcción, en los casos con |δ_total| < 0.4 δ_total
+  //       coincide con log10 de v/(a·b) (o v/(a/b)) llevado a
+  //       (−0.5, 0.5] aquí, por otra ruta, con error < 1e-12;
   //     - 100 casos de cada operación con ajustes exactos (con el índice
   //       que deja la lectura dentro de la escala) y v exacto: los tres
   //       |ε| < 1e-12;
@@ -676,7 +680,7 @@ var Tests = (function () {
   //     con el índice derecho, ε reglilla sale −0.9 y el caso falla.
   // ---------------------------------------------------------------
   function prueba15(v) {
-    var op = { sinReducir: !!v.sinReducir }, fallas = [], peor = peorCaso();
+    var op = { sinReducir: !!v.sinReducir }, fallas = [], peor = peorCaso(), peorDir = peorCaso(), nDir = 0;
     var L = Math.log10, rnd = azar(15);
     function producto(d) {
       var e = {}; d.errores.forEach(function (r) { e[r.id] = r.eps; });
@@ -689,9 +693,16 @@ var Tests = (function () {
         var a = Math.pow(10, entre(-2, 3)), b = Math.pow(10, entre(-2, 3)), x = Math.pow(10, entre(-2, 3));
         var d = Panels.ejercicio(a, b, oper, entre(-1.05, 1.05), entre(-0.06, 1.06), x, op);
         peor.ver(errRel(producto(d), 1 + d.total.eps), oper + ' a=' + fmt(a) + ' b=' + fmt(b) + ' v=' + fmt(x));
+        if (Math.abs(d.total.delta) < 0.4) {
+          var directo = L(x / (oper === '*' ? a * b : a / b));
+          directo -= Math.round(directo);
+          nDir++;
+          peorDir.ver(Math.abs(d.total.delta - directo), oper + ' a=' + fmt(a) + ' b=' + fmt(b) + ' v=' + fmt(x));
+        }
       }
     });
     if (!(peor.err < TOL)) fallas.push('producto contra 1 + ε_total: ' + fmt(peor.err) + ' en ' + peor.donde);
+    if (!(peorDir.err < TOL)) fallas.push('δ_total contra el cálculo directo: ' + fmt(peorDir.err) + ' en ' + peorDir.donde);
 
     var peorExacto = peorCaso();
     ['*', '/'].forEach(function (oper) {
@@ -722,9 +733,52 @@ var Tests = (function () {
     if (!d11.puntoCorrecto) fallas.push('11.4: punto decimal juzgado incorrecto');
 
     return resultado(15, 'Ejercicio con análisis de error', fallas.length === 0,
-      'producto = 1 + ε_total (< 1e-12) en 2000 casos; ε < 1e-12 con ajustes exactos; década 9.99/10.02 cuadra con punto correcto; 114 incorrecto',
-      fallas.length === 0 ? 'peor producto ' + fmt(peor.err) + '; peor ε exacto ' + fmt(peorExacto.err) + '; década y 114 correctos'
+      'producto = 1 + ε_total (< 1e-12) en 2000 casos; δ_total = cálculo directo (< 1e-12) con |δ_total| < 0.4; ε < 1e-12 con ajustes exactos; década 9.99/10.02 cuadra con punto correcto; 114 incorrecto',
+      fallas.length === 0 ? 'peor producto ' + fmt(peor.err) + '; peor δ_total contra directo ' + fmt(peorDir.err) +
+                            ' en ' + nDir + ' casos; peor ε exacto ' + fmt(peorExacto.err) + '; década y 114 correctos'
                           : fallas.join('; '), '1e-12 relativo; 0.005 por error en la década');
+  }
+
+  // ---------------------------------------------------------------
+  // 16. Contraste de los temas (fórmula de WCAG 2, Util.contraste). En
+  //     cada tema de Layout.TEMAS (o v.temas en el control):
+  //     - tinta negra y tinta roja contra cuerpo, reglilla y sus
+  //       versiones bajo el cristal (mezcla con el tinte y su alfa):
+  //       al menos 4.5;
+  //     - línea del cursor contra cuerpo y reglilla bajo el cristal: 3;
+  //     - rótulos de la recta (color del cuerpo) contra sus barras: 4.5;
+  //     - página HTML: tinta contra el fondo (barra de controles),
+  //       tinta y roja contra el cuerpo (paneles, botones, campos; el
+  //       botón marcado invierte tinta y cuerpo): 4.5.
+  //     El control negativo vuelve la roja oscura a #F87171, que da
+  //     4.08 sobre la reglilla bajo el cristal.
+  // ---------------------------------------------------------------
+  function prueba16(v) {
+    var temas = v.temas || Layout.TEMAS, fallas = [], minimo = Infinity, dondeMin = '', n = 0;
+    function par(tema, nombre, a, b, umbral) {
+      var c = Util.contraste(a, b);
+      n++;
+      if (c / umbral < minimo) { minimo = c / umbral; dondeMin = tema + ' ' + nombre + ' ' + c.toFixed(2); }
+      if (!(c >= umbral)) fallas.push(tema + ' ' + nombre + ': ' + c.toFixed(2) + ' < ' + umbral);
+    }
+    Object.keys(temas).forEach(function (k) {
+      var t = temas[k], tinte = t.tinte;
+      var fondos = { cuerpo: t.cuerpo, reglilla: t.reglilla,
+                     'cuerpo bajo el cristal': Util.mezclar(t.cuerpo, tinte[0], tinte[1]),
+                     'reglilla bajo el cristal': Util.mezclar(t.reglilla, tinte[0], tinte[1]) };
+      Object.keys(fondos).forEach(function (f) {
+        par(k, 'tinta negra / ' + f, t.tintaNegra, fondos[f], 4.5);
+        par(k, 'tinta roja / ' + f, t.tintaRoja, fondos[f], 4.5);
+        if (/cristal/.test(f)) par(k, 'línea del cursor / ' + f, t.lineaCursor, fondos[f], 3);
+      });
+      ['rectaF', 'rectaC', 'rectaD'].forEach(function (b) { par(k, 'rótulo / ' + b, t.cuerpo, t[b], 4.5); });
+      par(k, 'HTML tinta / fondo', t.tintaNegra, t.fondo, 4.5);
+      par(k, 'HTML tinta / cuerpo', t.tintaNegra, t.cuerpo, 4.5);
+      par(k, 'HTML roja / cuerpo', t.tintaRoja, t.cuerpo, 4.5);
+    });
+    return resultado(16, 'Contraste de los temas', fallas.length === 0,
+      'tinta y texto >= 4.5, línea del cursor >= 3, también bajo el cristal',
+      fallas.length === 0 ? n + ' pares; el más justo: ' + dondeMin : fallas.join('; '), 'umbral de WCAG 2');
   }
 
   // ---------------------------------------------------------------
@@ -766,7 +820,13 @@ var Tests = (function () {
     { prueba: prueba14, defecto: 'toFragment con 6 decimales',
       cat: function () { return { decimales: 6 }; } },
     { prueba: prueba15, defecto: 'δ sin llevar a (−0.5, 0.5]',
-      cat: function () { return { sinReducir: true }; } }
+      cat: function () { return { sinReducir: true }; } },
+    { prueba: prueba16, defecto: 'roja del tema oscuro vuelta a #F87171',
+      cat: function () {
+        var t = Object.assign({}, Layout.TEMAS);
+        t.dark = Object.assign({}, t.dark, { tintaRoja: '#F87171' });
+        return { temas: t };
+      } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
@@ -774,7 +834,7 @@ var Tests = (function () {
   function runAll() {
     var catalogo = { get: Scales.get };
     var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
-                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13, prueba14, prueba15].map(function (f, i) {
+                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13, prueba14, prueba15, prueba16].map(function (f, i) {
       try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });

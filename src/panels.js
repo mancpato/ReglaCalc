@@ -376,9 +376,26 @@ var Panels = (function () {
     }
   }
 
-  // Actualiza todos los paneles HTML: la lectura digital, el factor y el
-  // ejercicio.
+  // Pone los colores del tema tm en variables de CSS de la raíz, que
+  // usa style.css para la página: así el HTML y el canvas salen del
+  // mismo tema y los colores no se duplican.
+  var temaPuesto = null;
+  function aplicarTema(tm) {
+    if (temaPuesto === tm) return;
+    var r = document.documentElement.style;
+    r.setProperty('--fondo', tm.fondo);
+    r.setProperty('--cuerpo', tm.cuerpo);
+    r.setProperty('--tinta', tm.tintaNegra);
+    r.setProperty('--roja', tm.tintaRoja);
+    r.setProperty('--marco', tm.marcoCursor);
+    r.setProperty('--vista', tm.vistaGeneral);
+    temaPuesto = tm;
+  }
+
+  // Actualiza todos los paneles HTML: el tema de la página, la lectura
+  // digital, el factor y el ejercicio.
   function actualizar(estado, vista, tm) {
+    aplicarTema(tm);
     actualizarLectura(estado, vista, tm);
     actualizarFactor(estado, vista);
     actualizarEjercicio(estado);

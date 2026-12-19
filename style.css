@@ -1,21 +1,29 @@
 /* style.css — Estilos de la página. El canvas no deja que el navegador
-   use los gestos táctiles (touch-action: none, sección 11.1). */
-html, body { margin: 0; padding: 0; background: #D9D4C7; font-family: system-ui, sans-serif; }
-#controles, #paneles { padding: 0.5rem 1rem; }
+   use los gestos táctiles (touch-action: none, sección 11.1).
+   Los colores salen del tema de layout.js: Panels.aplicarTema pone las
+   variables --fondo, --cuerpo, --tinta, --roja, --marco y --vista en
+   la raíz; aquí no se escribe ningún color. Los paneles van sobre el
+   color del cuerpo, donde la tinta roja llega a 4.5 de contraste (sobre
+   el fondo de la página no llega en marfil ni en amarillo). */
+html, body { margin: 0; padding: 0; background: var(--fondo); color: var(--tinta); font-family: system-ui, sans-serif; }
+#controles { padding: 0.5rem 1rem; }
+#controles label { color: var(--tinta); }
+#paneles { margin: 0.5rem 1rem 1rem; padding: 0.5rem 1rem; background: var(--cuerpo); color: var(--tinta); }
 #regla { margin: 0 1rem; }
 #regla canvas { display: block; touch-action: none; outline: none; }
-#regla canvas:focus-visible { outline: 2px solid #2563EB; }
+#regla canvas:focus-visible { outline: 2px solid var(--vista); }
+button, select, input { background: var(--cuerpo); color: var(--tinta); border: 1px solid var(--marco); border-radius: 3px; font: inherit; font-size: 0.9rem; padding: 0.15rem 0.5rem; }
+#controles button[aria-pressed="true"] { background: var(--tinta); color: var(--cuerpo); border-color: var(--tinta); }
 #paneles table.lectura { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #paneles table.lectura td { padding: 0.1rem 0.8rem 0.1rem 0; }
 #paneles table.lectura td.nombre { font-weight: bold; min-width: 3rem; }
-#paneles p.medicion { font-size: 0.9rem; color: #374151; }
-#controles button[aria-pressed="true"] { background: #2563EB; color: #FFFFFF; border-color: #1D4ED8; }
+#paneles p.medicion { font-size: 0.9rem; }
 #paneles div.factor { margin-top: 0.6rem; }
 #paneles div.factor p { margin: 0.15rem 0; }
 #paneles div.ejercicio { margin-top: 0.6rem; }
 #paneles div.ejercicio p { margin: 0.25rem 0; }
 #paneles div.ejercicio p.enunciado { font-weight: bold; }
-#paneles div.ejercicio span.aviso { color: #92400E; }
+#paneles div.ejercicio span.aviso { color: var(--roja); }
 #paneles table.errores { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #paneles table.errores th, #paneles table.errores td { padding: 0.1rem 0.8rem 0.1rem 0; text-align: left; }
-#paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid #6B7280; }
+#paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid var(--marco); }

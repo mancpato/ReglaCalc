@@ -13,6 +13,7 @@
 // precisión en silencio.
 //
 //   - Cifras de la lectura digital (readoutStep, formatAt, sección 12.1).
+//   - Contraste de colores con la fórmula de WCAG 2 (prueba 16).
 
 var Util = (function () {
   'use strict';
@@ -236,7 +237,37 @@ var Util = (function () {
     return (Math.round(x / p) * p).toFixed(0);
   }
 
+  // ---------------------------------------------------------------
+  // Contraste (WCAG 2): luminancia relativa de un color "#RRGGBB" o
+  // [r, g, b] de 0 a 255, y cociente (L1 + 0.05)/(L2 + 0.05) con L1 la
+  // mayor. mezclar da el color que resulta de pintar encima, con alfa,
+  // otro color, redondeado a enteros como lo deja el canvas.
+  // ---------------------------------------------------------------
+  function rgbDe(c) {
+    if (typeof c !== 'string') return c;
+    if (!/^#[0-9A-Fa-f]{6}$/.test(c)) throw new Error('Util: color no válido: ' + c);
+    return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); });
+  }
+  function luminancia(c) {
+    var v = rgbDe(c).map(function (k) {
+      k /= 255;
+      return k <= 0.03928 ? k / 12.92 : Math.pow((k + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contraste(a, b) {
+    var la = luminancia(a), lb = luminancia(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  function mezclar(fondo, encima, alfa) {
+    var f = rgbDe(fondo), e = rgbDe(encima);
+    return f.map(function (k, i) { return Math.round(k * (1 - alfa) + e[i] * alfa); });
+  }
+
   return {
+    luminancia: luminancia,
+    contraste: contraste,
+    mezclar: mezclar,
     dec: dec,
     decKey: decKey,
     decToNumber: decToNumber,

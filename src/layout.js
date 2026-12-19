@@ -96,24 +96,31 @@ var Layout = (function () {
   // rectaF, rectaC y rectaD son las barras de log F, log C y log D de
   // la recta de logaritmos (12.3); ninguna es la tinta roja, y sus
   // rótulos se escriben con el color del cuerpo, que contrasta con ellas.
+  // Los mismos colores visten la página HTML (Panels.aplicarTema los
+  // pone en variables de CSS).
+  // Legible quiere decir contraste WCAG de al menos 4.5 para tinta y
+  // texto y 3 para la línea del cursor, también sobre el fondo bajo el
+  // cristal (prueba 16). Cambios respecto a la sección 8.5 por eso: la
+  // roja oscura pasó de #F87171 (4.08 sobre la reglilla bajo el
+  // cristal) a #FA8A8A, y rectaC de marfil y de amarillo se oscureció.
   var TEMAS = {
     ivory: {
       fondo: '#D9D4C7', cuerpo: '#F4EFE1', reglilla: '#F8F4EA', puente: '#E4DDCB',
       tintaNegra: '#111111', tintaRoja: '#B91C1C',
       tinte: ['#9FC3D6', 0.20], lineaCursor: '#000000', marcoCursor: '#6B7280',
       vistaGeneral: '#2563EB',
-      rectaF: '#1E5AA8', rectaC: '#2E7D4F', rectaD: '#6B3FA0'
+      rectaF: '#1E5AA8', rectaC: '#2A7348', rectaD: '#6B3FA0'
     },
     yellow: {
       fondo: '#BFB39A', cuerpo: '#F2D648', reglilla: '#F5DC5C', puente: '#DCC23C',
       tintaNegra: '#111111', tintaRoja: '#A31515',
       tinte: ['#7FA8C0', 0.20], lineaCursor: '#000000', marcoCursor: '#4B5563',
       vistaGeneral: '#1D4ED8',
-      rectaF: '#1E4E8C', rectaC: '#256B42', rectaD: '#5B3488'
+      rectaF: '#1E4E8C', rectaC: '#22633D', rectaD: '#5B3488'
     },
     dark: {
       fondo: '#0F1216', cuerpo: '#1E2228', reglilla: '#252A31', puente: '#171A1F',
-      tintaNegra: '#E8E6DF', tintaRoja: '#F87171',
+      tintaNegra: '#E8E6DF', tintaRoja: '#FA8A8A',
       tinte: ['#FFFFFF', 0.08], lineaCursor: '#F5F5F5', marcoCursor: '#9CA3AF',
       vistaGeneral: '#60A5FA',
       rectaF: '#7DB3F5', rectaC: '#6FD39B', rectaD: '#C3A0F0'

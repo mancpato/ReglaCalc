@@ -3,8 +3,9 @@
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1), el teclado de la ventana (sección 11.7) y los
 // controles de #controles (botones de configuración, sección 11.8, de
-// modo avanzado y de volteo, botón y selector del nonio, sección 9, y
-// botón de marcas clásicas, sección 7.5), y cambiar el estado en
+// modo avanzado y de volteo, botón y selector del nonio, sección 9,
+// botón de marcas clásicas, sección 7.5, y selector del tema, sección
+// 8.5), y cambiar el estado en
 // consecuencia. El nonio y el cursor con aumento se excluyen: encender
 // el nonio pone el aumento en 1 y subir el aumento con M apaga el nonio. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
@@ -521,7 +522,7 @@ var Interaction = (function () {
   // Controles del nonio en #controles (sección 9)
   // ---------------------------------------------------------------
 
-  var botonModo = null, botonVoltear = null, botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
+  var botonModo = null, botonVoltear = null, botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null, selectorTema = null;
 
   // Cambia entre modo básico y avanzado. El estado pasa por
   // State.normalize, que en básico pone la cara frontal y lleva la
@@ -541,7 +542,8 @@ var Interaction = (function () {
   // Crea los botones de configuración (Exploración, Práctica y Clásica,
   // que aplican State.configurar), el de modo avanzado, el de volteo
   // (visible solo en modo avanzado), el que enciende el nonio, el
-  // selector de su escala y el botón de marcas clásicas.
+  // selector de su escala, el botón de marcas clásicas y el selector del
+  // tema, que pasa por State.normalize.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
@@ -601,6 +603,21 @@ var Interaction = (function () {
     cont.appendChild(etiqueta);
     cont.appendChild(document.createTextNode(' '));
     cont.appendChild(botonClasicas);
+    var etTema = document.createElement('label');
+    etTema.textContent = '  Tema ';
+    selectorTema = document.createElement('select');
+    [['ivory', 'Marfil'], ['yellow', 'Amarillo'], ['dark', 'Oscuro']].forEach(function (t) {
+      var o = document.createElement('option');
+      o.value = t[0];
+      o.textContent = t[1];
+      selectorTema.appendChild(o);
+    });
+    selectorTema.addEventListener('change', function () {
+      Programa.estado = State.normalize(Object.assign({}, Programa.estado, { theme: selectorTema.value }));
+      Programa.actualizar();
+    });
+    etTema.appendChild(selectorTema);
+    cont.appendChild(etTema);
   }
 
   // Pone los controles de acuerdo con el estado: cada botón marcado si
@@ -623,6 +640,7 @@ var Interaction = (function () {
       idsSelector = ids.join(',');
     }
     selectorNonio.value = e.vernierScaleId;
+    selectorTema.value = e.theme;
   }
 
   function instalar(canvas) {
