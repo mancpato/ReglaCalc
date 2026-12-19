@@ -57,6 +57,11 @@ var Layout = (function () {
   // factorZoom; con Shift, las flechas y A/D mueven 0.1 px.
   var TECLADO = { factorZoom: 2, pasoPx: 1, pasoPxShift: 0.1 };
 
+  // Modo clásico (sección 7.5): las marcas se generan una vez con rho
+  // en mm por unidad de u, separación s en mm y margen de los números en
+  // mm (0.8 mm son los 4 px del modo normal a 5 px/mm).
+  var CLASICO = { rho: 250, s: 0.5, margen: 0.8 };
+
   // Micro (sección 11.3): Δu = g·Δx/ρ con g = 1/10 para la reglilla y
   // para el cursor sin aumento; Shift multiplica g por factorShift.
   var MICRO = { ganancia: 0.1, factorShift: 0.1 };
@@ -161,6 +166,7 @@ var Layout = (function () {
     RUEDA: RUEDA,
     TECLADO: TECLADO,
     MICRO: MICRO,
+    CLASICO: CLASICO,
     longitudMarca: longitudMarca,
     vertical: vertical,
     tema: tema

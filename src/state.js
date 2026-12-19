@@ -70,7 +70,9 @@ var State = (function () {
   // Reglas de consistencia (sección 3). Devuelve un estado nuevo:
   //   - un valor fuera de rango o mal formado toma su valor inicial;
   //   - en modo básico la cara es la frontal;
-  //   - si la escala del nonio no está en la cara visible, pasa a D.
+  //   - si la escala del nonio no está en la cara visible, pasa a D;
+  //   - el nonio y el cursor con aumento se excluyen: si la dirección
+  //     trae los dos, gana el nonio y el aumento pasa a 1.
   function normalize(entrada) {
     var s = {};
     CAMPOS.forEach(function (c) {
@@ -79,6 +81,7 @@ var State = (function () {
     });
     if (s.mode === 'basic') s.side = 'front';
     if (Scales.idsOf(s.mode, s.side).indexOf(s.vernierScaleId) < 0) s.vernierScaleId = 'D';
+    if (s.vernierOn && s.cursorMag > 1) s.cursorMag = 1;
     return s;
   }
 

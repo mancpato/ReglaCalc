@@ -99,12 +99,9 @@ var Cursor = (function () {
   }
 
   // Capa 5: nonio (sección 9). Las marcas que recibe Nonio.calcular son
-  // las de la escala dibujada: Ticks.generate con la densidad y la
-  // separación de Render. Sin aumento, con rho sobre el ancho visible;
-  // con aumento, con rhoEf y la conversión del cristal, sobre el ancho
-  // del canvas en esa conversión (un intervalo mayor que el cristal da
-  // las mismas marcas donde se traslapan, porque los bloques dependen
-  // del dominio y no de la ventana), y el dibujo se recorta al cristal.
+  // las de la escala dibujada (Render.marcas sobre el ancho visible). El
+  // nonio y el cursor con aumento se excluyen (el estado no deja los dos
+  // encendidos), así que se dibuja siempre con la vista normal.
   // Las marcas van de lado a lado del carril y llegan al borde de
   // anclaje de la escala. Si el nonio no está disponible, el carril
   // muestra el motivo junto a la línea del cursor.
@@ -114,14 +111,12 @@ var Cursor = (function () {
     var sc = Scales.get(car.id);
     var enReglilla = ctx.g.franjas.some(function (f) { return f.id === car.id && f.region === 'slide'; });
     var desp = enReglilla ? e.slideU : 0;
-    var c = geometria(ctx), aumento = e.cursorMag > 1;
-    var v = aumento ? vistaAmpliada(ctx, c) : ctx.v;
+    var c = geometria(ctx), v = ctx.v;
 
     var vis = View.visibleU(v);
     var u0 = Math.max(vis[0] - desp, sc.extU[0]), u1 = Math.min(vis[1] - desp, sc.extU[1]);
-    var gen = u1 > u0 ? Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, { numeros: false })
-                      : { marcas: [], bloques: [] };
-    var r = Nonio.calcular(sc, gen, e.cursorU - desp, ctx.v.rhoEf);
+    var gen = u1 > u0 ? Render.marcas(e, v, sc, u0, u1) : { marcas: [], bloques: [] };
+    var r = Nonio.calcular(sc, gen, e.cursorU - desp, v.rho);
 
     var py = ctx.v.py;
     var ya = ctx.y0 + car.y0 * py, yb = ctx.y0 + car.y1 * py, yBorde = ctx.y0 + car.borde * py;
@@ -137,7 +132,6 @@ var Cursor = (function () {
       text(r.motivo, Math.min(width - medio, Math.max(medio, c.x)), (ya + yb) / 2);
       return;
     }
-    if (aumento) recortarAlCristal(c);
     stroke(ctx.tm.lineaCursor);
     strokeWeight(1);
     r.marcas.forEach(function (m) {
@@ -145,7 +139,6 @@ var Cursor = (function () {
       var x = View.uToX(v, m.u + desp);
       line(x, yOpuesto, x, yBorde);
     });
-    if (aumento) drawingContext.restore();
   }
 
   // x de la línea alineada a píxeles físicos y su grosor en px CSS.

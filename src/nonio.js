@@ -44,6 +44,19 @@ var Nonio = (function () {
     return true;
   }
 
+  // Conjunto de las claves (n, e) de las marcas de gen. Se guarda en gen
+  // la primera vez: armarlo con miles de marcas cuesta más de 1 ms, y la
+  // prueba 13 usa la misma lista en miles de casos. Las listas de marcas
+  // no cambian después de generarse.
+  function clavesDe(gen) {
+    if (!gen.claves) {
+      var claves = {};
+      gen.marcas.forEach(function (m) { claves[Util.decKey(m.n, m.e)] = true; });
+      gen.claves = claves;
+    }
+    return gen.claves;
+  }
+
   // Calcula el nonio. uLinea es la u propia de la escala en la línea
   // del cursor (en la reglilla ya va restado slideU); rhoEf es la
   // densidad efectiva en px por unidad de u.
@@ -59,8 +72,7 @@ var Nonio = (function () {
     var paso = pasoEn(gen.bloques, xc);
     if (paso === null) return { disponible: false, motivo: MENSAJE };
 
-    var claves = {};
-    gen.marcas.forEach(function (m) { claves[Util.decKey(m.n, m.e)] = true; });
+    var claves = clavesDe(gen);
 
     var i = Util.ladderIndex(paso);
     for (var it = 0; it < LIMITE; it++, i++) {

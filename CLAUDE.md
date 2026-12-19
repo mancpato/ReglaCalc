@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 12 hecho (commit «Paso 12: nonio»): `src/nonio.js` de Claude web sin cambios, prueba 13 (C 803/803, S 802/802, LL3 797/797), carril de 4 mm, tecla N, botón y selector en #controles; pruebas 1 a 13 aprobadas.
-- Lo siguiente: paso 13 (modo clásico y cierre del hito 3).
-- Abierto: revisión de Miguel del nonio, del aumento, del pellizco en un teléfono y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; puentes sin ampliar sobre el cristal en los extremos; con aumento el nonio (al menos 200 px) casi no cabe en el cristal (40 mm, unos 200 px a 1500 px de ancho) y se ve cortado; la suite tarda unos 21 s (5.8 s antes de la prueba 13).
+- Paso 13 hecho y hito 3 cerrado (commit «Paso 13: modo clásico; cierra el hito 3»): marcas clásicas guardadas por escala (`Render.marcas`), botón "Marcas clásicas", nonio y aumento excluyentes; pruebas 1 a 13 aprobadas en 6.2 s.
+- Lo siguiente: hito 4, paso 14 (escalas avanzadas).
+- Abierto: revisión manual de Miguel del hito 3 y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; puentes sin ampliar sobre el cristal en los extremos.
 
 ## Conductas verificadas
 

@@ -41,3 +41,6 @@
 - D39. El carril de 4 mm se inserta en la geometría vertical, del lado del borde de anclaje; la regla crece 4 mm con el nonio encendido.
 - D40. Con aumento, el nonio se dibuja con la densidad efectiva y la misma conversión que el cristal, y se recorta al cristal.
 - D41. En la prueba 13, la C clásica (1.97 y 1.99) se genera en toda su extensión, no en u ± 0.05: su nonio abarca unos 0.15 en u y la ventana deja fuera las marcas del sentido inverso, con lo que el nonio pasa, con razón, a δ = 0.1 directo.
+- D42. El nonio y el cursor con aumento se excluyen; encender uno apaga el otro (encender el nonio pone cursorMag en 1; subir el aumento con M apaga el nonio). Se aparta de la sección 10, que hacía que el nonio usara la densidad efectiva del aumento: diez divisiones de 20 px miden 200 px, todo el cristal, y partiendo de la línea siempre quedaban cortadas. Reemplaza a D40.
+- D43. En modo clásico, los anchos de texto para decidir los números se miden en mm (px divididos entre p a zoom 1), para que los números también queden fijos.
+- D44. Si la dirección trae el nonio encendido y el aumento mayor que 1, `State.normalize` deja el nonio y pone el aumento en 1.

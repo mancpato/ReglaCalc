@@ -11,6 +11,11 @@
 // escalas, contenido ampliado del cristal, puentes, marco del cursor,
 // franja de vista general), porque el cursor se intercala. El contenido
 // ampliado (Cursor.ampliado) reusa fondos y escalas con otra vista.
+// Marcas de una escala (Render.marcas): en modo normal las genera Ticks
+// con la densidad de la vista; en modo clásico (sección 7.5) se generan
+// una vez por escala en toda su extensión, en mm, se guardan, y el zoom
+// solo las separa. Las usan el dibujo, el cristal ampliado, el imán y
+// el nonio, para que todos vean las mismas marcas.
 // Convenciones: y0 es la y en px del borde superior del cuerpo; las
 // medidas verticales de Layout van en mm y se convierten con p_y.
 
@@ -24,6 +29,51 @@ var Render = (function () {
   function altoLetra(vista, rango) {
     var mm = rango <= 1 ? Layout.MM.letraGrande : Layout.MM.letraChica;
     return Math.max(Layout.PX.letraMin, mm * vista.py);
+  }
+
+  // Ancho en px de un número de marca, medido con p5 en la letra de su
+  // rango.
+  function anchoTextoP5(v) {
+    return function (t, rango) { textFont(FUENTE); textSize(altoLetra(v, rango)); return textWidth(t); };
+  }
+
+  // Marcas clásicas guardadas: clave es "modo|cara"; porEscala, el
+  // resultado de Ticks.generate de cada escala. Se vacía al cambiar de
+  // modo o de cara y al apagar el interruptor.
+  var clasicas = { clave: null, porEscala: {} };
+
+  // Marcas de la escala sc en [u0, u1] (u propia de la escala) para el
+  // estado e y la vista v: { marcas, bloques } como Ticks.generate.
+  // anchoTexto(t, rango) da el ancho en px de un número; sin él, en modo
+  // normal no se deciden los números (el imán y el nonio no los usan) y
+  // en modo clásico se mide con p5.
+  // Modo clásico: rho y s en mm (Layout.CLASICO), en toda la extensión de
+  // la escala, y los anchos de texto en mm (px divididos entre p, que no
+  // depende del zoom), para que los números también queden fijos. Se
+  // devuelve la lista guardada, recortada a [u0, u1], con todos sus
+  // bloques.
+  function marcas(e, v, sc, u0, u1, anchoTexto) {
+    if (!e.classicTicks) {
+      clasicas = { clave: null, porEscala: {} };
+      var op = anchoTexto ? { margen: 4, rangoMaxNumero: 1, anchoTexto: anchoTexto } : { numeros: false };
+      return Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, op);
+    }
+    var clave = e.mode + '|' + e.side;
+    if (clasicas.clave !== clave) clasicas = { clave: clave, porEscala: {} };
+    var g = clasicas.porEscala[sc.id];
+    if (!g) {
+      var medir = anchoTexto || anchoTextoP5(v), p = v.p, K = Layout.CLASICO;
+      g = Ticks.generate(sc, sc.extU[0], sc.extU[1], K.rho, K.s, {
+        margen: K.margen,
+        rangoMaxNumero: 1,
+        anchoTexto: function (t, rango) { return medir(t, rango) / p; }
+      });
+      clasicas.porEscala[sc.id] = g;
+    }
+    return {
+      marcas: g.marcas.filter(function (m) { return m.u >= u0 && m.u <= u1; }),
+      bloques: g.bloques
+    };
   }
 
   // Contexto de dibujo de un cuadro: lo comparten Render y Cursor.
@@ -111,11 +161,7 @@ var Render = (function () {
     if (u1 <= u0) return;
 
     textFont(FUENTE);
-    var gen = Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, {
-      margen: 4,
-      rangoMaxNumero: 1,
-      anchoTexto: function (t, rango) { textSize(altoLetra(v, rango)); return textWidth(t); }
-    });
+    var gen = marcas(ctx.e, v, sc, u0, u1, anchoTextoP5(v));
 
     stroke(tinta);
     strokeWeight(1);
@@ -202,6 +248,6 @@ var Render = (function () {
     rect(xa, 1, xb - xa, altoFranja - 2);
   }
 
-  return { contexto: contexto, fondos: fondos, escalas: escalas, puentes: puentes,
+  return { contexto: contexto, marcas: marcas, fondos: fondos, escalas: escalas, puentes: puentes,
            vistaGeneral: vistaGeneral, altoLetra: altoLetra };
 })();

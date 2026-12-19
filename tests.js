@@ -498,8 +498,9 @@ var Tests = (function () {
   // ---------------------------------------------------------------
   // 13. Nonio (sección 9). En C, S y LL3, 1000 u al azar (con semilla)
   //     en [0.02, 0.98] por escala; marcas de Ticks.generate con
-  //     rho = 16 000 y s = 4 en u ± 0.05; Nonio.calcular con
-  //     rhoEf = 16 000. Se excluyen los casos no disponibles y los de
+  //     rho = 16 000 y s = 4, generadas una vez por escala en toda su
+  //     extensión y reusadas en los 1000 casos (y en el control);
+  //     Nonio.calcular con rhoEf = 16 000. Se excluyen los casos no disponibles y los de
   //     f·n a menos de 0.1 de un medio entero: ahí la coincidencia se
   //     decide en el último píxel y la curvatura logarítmica puede
   //     escoger la marca vecina.
@@ -519,6 +520,17 @@ var Tests = (function () {
   // ---------------------------------------------------------------
   var N_NONIO = 10;
 
+  // Marcas de C, S y LL3 con rho = 16 000 y s = 4 en toda la extensión,
+  // generadas una sola vez.
+  var marcasNonio = {};
+  function marcasDe(id) {
+    if (!marcasNonio[id]) {
+      var sc = Scales.get(id);
+      marcasNonio[id] = Ticks.generate(sc, sc.extU[0], sc.extU[1], 16000, 4, { numeros: false });
+    }
+    return marcasNonio[id];
+  }
+
   // k de la marca del nonio que queda más cerca de su marca de la escala.
   function marcaQueCoincide(sc, r) {
     var mejor = null, dist = Infinity;
@@ -535,11 +547,10 @@ var Tests = (function () {
     var opNonio = v.nNonio ? { n: v.nNonio } : {};
     var fallas = [], resumen = [], sentidos = { directo: 0, inverso: 0 };
     ['C', 'S', 'LL3'].forEach(function (id, i) {
-      var sc = Scales.get(id), rnd = azar(1300 + i);
+      var sc = Scales.get(id), rnd = azar(1300 + i), gen = marcasDe(id);
       var casos = 0, bien = 0, ejemplo = '';
       for (var t = 0; t < 1000; t++) {
         var u = 0.02 + 0.96 * rnd();
-        var gen = Ticks.generate(sc, u - 0.05, u + 0.05, 16000, 4, { numeros: false });
         var r = Nonio.calcular(sc, gen, u, 16000, opNonio);
         if (!r.disponible) continue;
         var df = Util.decToNumber(r.paso.n, r.paso.e);

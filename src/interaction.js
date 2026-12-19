@@ -2,8 +2,10 @@
 //
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1), el teclado de la ventana (sección 11.7) y los
-// controles de #controles (botón y selector del nonio, sección 9), y
-// cambiar el estado en consecuencia. Con un solo puntero, decide qué objeto toma el
+// controles de #controles (botón y selector del nonio, sección 9, y
+// botón de marcas clásicas, sección 7.5), y cambiar el estado en
+// consecuencia. El nonio y el cursor con aumento se excluyen: encender
+// el nonio pone el aumento en 1 y subir el aumento con M apaga el nonio. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
 // cristal, las perillas de micro de la reglilla, la reglilla, la franja
 // de vista general o, con Z > 1, la vista misma. Todo cambio termina en
@@ -21,8 +23,8 @@
 //
 // Imán (sección 11.6): con snapOn, al soltar un arrastre macro de la
 // reglilla o del cursor se ajusta a la marca más cercana, si está a
-// menos de 3 px. Las marcas son las que da Ticks.generate a la densidad
-// actual. Al soltar un micro no actúa, para no deshacer el ajuste fino.
+// menos de 3 px. Las marcas son las que se dibujan (Render.marcas).
+// Al soltar un micro no actúa, para no deshacer el ajuste fino.
 //
 // Varios dedos (sección 11.4): el control de punteros lleva la cuenta de
 // los punteros presionados sobre el canvas. Un segundo puntero termina
@@ -313,13 +315,14 @@ var Interaction = (function () {
   // ---------------------------------------------------------------
 
   // u de la marca de la escala sc más cercana a uLocal (en la u propia
-  // de la escala), con las marcas del generador a la densidad rho, o
-  // null si no hay ninguna a menos del umbral del imán.
-  function marcaCercana(sc, uLocal, rho) {
-    var radio = Layout.PX.iman / rho;
+  // de la escala), con las marcas que se dibujan (Render.marcas: las del
+  // generador a la densidad de la vista, o las clásicas guardadas), o
+  // null si no hay ninguna a menos del umbral del imán en pantalla.
+  function marcaCercana(sc, uLocal, e, v) {
+    var rho = v.rho, radio = Layout.PX.iman / rho;
     var u0 = Math.max(uLocal - radio, sc.extU[0]), u1 = Math.min(uLocal + radio, sc.extU[1]);
     if (!(u1 > u0)) return null;
-    var gen = Ticks.generate(sc, u0, u1, rho, Layout.PX.sepMarcas, { numeros: false });
+    var gen = Render.marcas(e, v, sc, u0, u1);
     var mejor = null;
     gen.marcas.forEach(function (m) {
       if (mejor === null || Math.abs(m.u - uLocal) < Math.abs(mejor - uLocal)) mejor = m.u;
@@ -351,13 +354,13 @@ var Interaction = (function () {
     });
     Object.keys(companeras).forEach(function (id) {
       [0, 1].forEach(function (k) {
-        var m = marcaCercana(Scales.get(id), e.slideU + k, v.rho);
+        var m = marcaCercana(Scales.get(id), e.slideU + k, e, v);
         if (m !== null) considerar(m - k);
       });
     });
     // (b) Marca de la reglilla con la línea del cursor.
     cat.slide.forEach(function (id) {
-      var m = marcaCercana(Scales.get(id), e.cursorU - e.slideU, v.rho);
+      var m = marcaCercana(Scales.get(id), e.cursorU - e.slideU, e, v);
       if (m !== null) considerar(e.cursorU - m);
     });
     return mejor;
@@ -369,7 +372,7 @@ var Interaction = (function () {
     if (id === null) return null;
     var cat = Scales.catalog(e.mode, e.side);
     var desp = cat.slide.indexOf(id) >= 0 ? e.slideU : 0;
-    var m = marcaCercana(Scales.get(id), e.cursorU - desp, v.rho);
+    var m = marcaCercana(Scales.get(id), e.cursorU - desp, e, v);
     return m === null ? null : m + desp;
   }
 
@@ -494,8 +497,11 @@ var Interaction = (function () {
       case '0': e.zoom = 1; break;
       case 'j': case 'J': e.viewCenterU = e.cursorU; break;
       case 'i': case 'I': ev.preventDefault(); irAIndice(); return;
-      case 'm': case 'M': e.cursorMag = AUMENTOS[(AUMENTOS.indexOf(e.cursorMag) + 1) % AUMENTOS.length]; break;
-      case 'n': case 'N': e.vernierOn = !e.vernierOn; break;
+      case 'm': case 'M':
+        e.cursorMag = AUMENTOS[(AUMENTOS.indexOf(e.cursorMag) + 1) % AUMENTOS.length];
+        if (e.cursorMag > 1) e.vernierOn = false;
+        break;
+      case 'n': case 'N': alternarNonio(e); break;
       case 'g': case 'G': e.snapOn = !e.snapOn; break;
       case 'r': case 'R':
         e.slideU = 0; e.cursorU = 0; e.zoom = 1; e.viewCenterU = 0.5;
@@ -510,9 +516,16 @@ var Interaction = (function () {
   // Controles del nonio en #controles (sección 9)
   // ---------------------------------------------------------------
 
-  var botonNonio = null, selectorNonio = null, idsSelector = '';
+  var botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
 
-  // Crea el botón que enciende el nonio y el selector de su escala.
+  // Enciende o apaga el nonio; al encenderlo, el aumento pasa a 1.
+  function alternarNonio(e) {
+    e.vernierOn = !e.vernierOn;
+    if (e.vernierOn) e.cursorMag = 1;
+  }
+
+  // Crea el botón que enciende el nonio, el selector de su escala y el
+  // botón de marcas clásicas.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
@@ -520,7 +533,7 @@ var Interaction = (function () {
     botonNonio.type = 'button';
     botonNonio.textContent = 'Nonio';
     botonNonio.addEventListener('click', function () {
-      Programa.estado.vernierOn = !Programa.estado.vernierOn;
+      alternarNonio(Programa.estado);
       Programa.actualizar();
     });
     var etiqueta = document.createElement('label');
@@ -531,15 +544,25 @@ var Interaction = (function () {
       Programa.actualizar();
     });
     etiqueta.appendChild(selectorNonio);
+    botonClasicas = document.createElement('button');
+    botonClasicas.type = 'button';
+    botonClasicas.textContent = 'Marcas clásicas';
+    botonClasicas.addEventListener('click', function () {
+      Programa.estado.classicTicks = !Programa.estado.classicTicks;
+      Programa.actualizar();
+    });
     cont.appendChild(botonNonio);
     cont.appendChild(etiqueta);
+    cont.appendChild(document.createTextNode(' '));
+    cont.appendChild(botonClasicas);
   }
 
-  // Pone los controles de acuerdo con el estado: el botón marcado si el
-  // nonio está encendido, y en el selector las escalas de la cara
+  // Pone los controles de acuerdo con el estado: cada botón marcado si
+  // su interruptor está encendido, y en el selector las escalas de la cara
   // visible (se rehacen si cambia la cara) con la elegida.
   function sincronizarControles(e) {
     botonNonio.setAttribute('aria-pressed', e.vernierOn ? 'true' : 'false');
+    botonClasicas.setAttribute('aria-pressed', e.classicTicks ? 'true' : 'false');
     var ids = Scales.idsOf(e.mode, e.side);
     if (ids.join(',') !== idsSelector) {
       selectorNonio.innerHTML = '';
