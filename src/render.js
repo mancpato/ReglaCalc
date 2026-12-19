@@ -195,6 +195,29 @@ var Render = (function () {
     fill(tinta);
     textAlign(CENTER, vertical);
 
+    // Números forzados (forcedLabels): siempre llevan número, en letra
+    // grande, en la punta de su marca (rango 0 si no está entre las
+    // marcas generadas) y, en S y T, con su rojo 90° − θ. Ticks ya les
+    // reservó el lugar antes que a los demás.
+    (sc.forcedLabels || []).forEach(function (f) {
+      var u = sc.valToUExact(f.n, f.e);
+      if (u < u0 || u > u1) return;
+      var rango = 0;
+      gen.marcas.forEach(function (m) { if (Math.abs(m.u - u) < 1e-12) rango = m.rango; });
+      var x = xPx(ctx, u + desp), t = Util.decToString(f.n, f.e);
+      var y = yBorde + sentido * (Layout.longitudMarca(rango) * alto + 1);
+      textSize(altoLetra(v, 0));
+      text(t, x, y);
+      if (sc.complementLabels) {
+        var c = Util.decSub({ n: 90, e: 0 }, f);
+        fill(ctx.tm.tintaRoja);
+        textAlign(LEFT, vertical);
+        text(Util.decToString(c.n, c.e), x + textWidth(t) / 2 + margenRojo, y);
+        fill(tinta);
+        textAlign(CENTER, vertical);
+      }
+    });
+
     // Constantes: marca de rango 1 y su rótulo en letra grande.
     sc.constants.forEach(function (c) {
       var u = sc.valToU(c.at);

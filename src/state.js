@@ -85,6 +85,16 @@ var State = (function () {
     return s;
   }
 
+  // Volteo (sección 3): cambia la cara visible, solo en modo avanzado;
+  // en básico devuelve el estado sin cambio. Pasa por normalize, que
+  // lleva la escala del nonio a D si no está en la cara nueva. slideU y
+  // cursorU conservan su valor. Devuelve un estado nuevo.
+  function voltear(s) {
+    var t = Object.assign({}, s);
+    if (t.mode === 'advanced') t.side = t.side === 'front' ? 'back' : 'front';
+    return normalize(t);
+  }
+
   // Lee un fragmento ("#s=0.3&n=1" o sin #). Las claves desconocidas se
   // ignoran; las ausentes toman su valor inicial.
   function fromFragment(fragmento) {
@@ -140,6 +150,7 @@ var State = (function () {
     CAMPOS: CAMPOS,
     initial: initial,
     normalize: normalize,
+    voltear: voltear,
     fromFragment: fromFragment,
     toFragment: toFragment,
     scheduleWrite: scheduleWrite

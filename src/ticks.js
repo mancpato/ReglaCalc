@@ -317,13 +317,15 @@ var Ticks = (function () {
       var x = rho * escala.valToU(c.at), w = ancho(c.label, 0);
       ocupar(x - w / 2, x + w / 2);
     });
+    var noventa = { n: 90, e: 0 };
     (escala.forcedLabels || []).forEach(function (f) {
       var x = rho * escala.valToUExact(f.n, f.e), w = ancho(Util.decToString(f.n, f.e), 0);
-      ocupar(x - w / 2, x + w / 2);
+      var de = x + w / 2;
+      if (escala.complementLabels) de += op.margen + ancho(texto(Util.decSub(noventa, f), 0), 0);
+      ocupar(x - w / 2, de);
     });
 
     var orden = marcas.slice().sort(function (p, q) { return p.rango - q.rango || p.u - q.u; });
-    var noventa = { n: 90, e: 0 };
     orden.forEach(function (m) {
       if (m.rango > op.rangoMaxNumero) return;
       var x = rho * m.u, w = ancho(m.texto, m.rango), comp = null;

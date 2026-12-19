@@ -2,9 +2,9 @@
 //
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1), el teclado de la ventana (sección 11.7) y los
-// controles de #controles (botón de modo avanzado, botón y selector del
-// nonio, sección 9, y botón de marcas clásicas, sección 7.5), y cambiar
-// el estado en
+// controles de #controles (botones de modo avanzado y de volteo, botón
+// y selector del nonio, sección 9, y botón de marcas clásicas, sección
+// 7.5), y cambiar el estado en
 // consecuencia. El nonio y el cursor con aumento se excluyen: encender
 // el nonio pone el aumento en 1 y subir el aumento con M apaga el nonio. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
@@ -479,7 +479,7 @@ var Interaction = (function () {
     indiceUltimo = { cual: cual, centro: e.viewCenterU, slideU: e.slideU };
   }
 
-  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, N, G y R. Se
+  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, N, G, F y R. Se
   // ignora con el foco en un campo de texto o con Ctrl, Alt o Meta, para
   // no tapar los atajos del navegador.
   function alTeclado(ev) {
@@ -504,6 +504,10 @@ var Interaction = (function () {
         break;
       case 'n': case 'N': alternarNonio(e); break;
       case 'g': case 'G': e.snapOn = !e.snapOn; break;
+      case 'f': case 'F':
+        if (e.mode !== 'advanced') return;          // en básico F no hace nada
+        Programa.estado = State.voltear(e);
+        break;
       case 'r': case 'R':
         e.slideU = 0; e.cursorU = 0; e.zoom = 1; e.viewCenterU = 0.5;
         break;
@@ -517,7 +521,7 @@ var Interaction = (function () {
   // Controles del nonio en #controles (sección 9)
   // ---------------------------------------------------------------
 
-  var botonModo = null, botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
+  var botonModo = null, botonVoltear = null, botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
 
   // Cambia entre modo básico y avanzado. El estado pasa por
   // State.normalize, que en básico pone la cara frontal y lleva la
@@ -534,8 +538,9 @@ var Interaction = (function () {
     if (e.vernierOn) e.cursorMag = 1;
   }
 
-  // Crea el botón de modo avanzado, el que enciende el nonio, el
-  // selector de su escala y el botón de marcas clásicas.
+  // Crea el botón de modo avanzado, el de volteo (visible solo en modo
+  // avanzado), el que enciende el nonio, el selector de su escala y el
+  // botón de marcas clásicas.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
@@ -544,6 +549,13 @@ var Interaction = (function () {
     botonModo.textContent = 'Modo avanzado';
     botonModo.addEventListener('click', function () {
       alternarModo();
+      Programa.actualizar();
+    });
+    botonVoltear = document.createElement('button');
+    botonVoltear.type = 'button';
+    botonVoltear.textContent = 'Voltear';
+    botonVoltear.addEventListener('click', function () {
+      Programa.estado = State.voltear(Programa.estado);
       Programa.actualizar();
     });
     botonNonio = document.createElement('button');
@@ -570,6 +582,8 @@ var Interaction = (function () {
     });
     cont.appendChild(botonModo);
     cont.appendChild(document.createTextNode(' '));
+    cont.appendChild(botonVoltear);
+    cont.appendChild(document.createTextNode(' '));
     cont.appendChild(botonNonio);
     cont.appendChild(etiqueta);
     cont.appendChild(document.createTextNode(' '));
@@ -581,6 +595,7 @@ var Interaction = (function () {
   // visible (se rehacen si cambia la cara) con la elegida.
   function sincronizarControles(e) {
     botonModo.setAttribute('aria-pressed', e.mode === 'advanced' ? 'true' : 'false');
+    botonVoltear.style.display = e.mode === 'advanced' ? '' : 'none';
     botonNonio.setAttribute('aria-pressed', e.vernierOn ? 'true' : 'false');
     botonClasicas.setAttribute('aria-pressed', e.classicTicks ? 'true' : 'false');
     var ids = Scales.idsOf(e.mode, e.side);

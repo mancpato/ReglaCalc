@@ -165,7 +165,8 @@ var Scales = (function () {
       domain: [Math.asin(0.1) / GRAD, 90],
       valToU: function (t) { return Math.log10(10 * Math.sin(t * GRAD)); },
       uToVal: function (u) { return Math.asin(Math.pow(10, u - 1)) / GRAD; },
-      readout: 'degrees', complementLabels: true
+      readout: 'degrees', complementLabels: true,
+      forcedLabels: [{ n: 90, e: 0 }]      // el extremo siempre lleva número
     }),
     escala({
       id: 'ST', formula: 'arc', region: 'slide', anchor: 'bottom',

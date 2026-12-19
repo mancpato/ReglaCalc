@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 14 hecho (commit «Paso 14: escalas avanzadas»): números rojos 90° − θ en S y T, botón "Modo avanzado", nombres y fórmulas fuera de los puentes; pruebas 1 a 13 aprobadas.
-- Lo siguiente: paso 15 (volteo, tecla F y botón); cierra el hito 4.
-- Abierto: revisión a ojo de Miguel del paso 14 y del hito 3, y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; a Z = 1 el 90 del final de S queda sin número, porque el par "90 0" no cabe junto a "70 20".
+- Paso 15 hecho y hito 4 cerrado (commit «Paso 15: volteo y tabla con operaciones; cierra el hito 4»): tecla F y botón "Voltear", 90 forzado en S, tabla de lectura con fórmula y operación; pruebas 1 a 13 aprobadas en 6.2 s.
+- Lo siguiente: hito 5 (paneles, estado y uso didáctico).
+- Abierto: revisión a ojo de Miguel de los hitos 3 y 4 y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
 
 ## Conductas verificadas
 
