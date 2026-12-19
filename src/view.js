@@ -2,7 +2,8 @@
 //
 // Papel del archivo: a partir del ancho del canvas y del estado, calcular
 // las densidades (p, p_y, W, rho) y convertir posiciones entre u y px
-// (sección 8.2). También acota el centro de la vista (sección 11.5) y
+// (sección 8.2), y en la franja de vista general (sección 8.6), que
+// muestra el cuerpo a zoom 1 centrado. También acota el centro de la vista (sección 11.5) y
 // hace el zoom que deja fijo el valor bajo un punto. No usa p5 ni el DOM.
 //
 // Notación (sección 2): p = px por mm horizontales, p_y = px por mm
@@ -32,6 +33,12 @@ var View = (function () {
   // u -> x en px. Para la reglilla, u debe incluir slideU.
   function uToX(v, u) { return v.cx + (u - v.centroU) * v.rho; }
   function xToU(v, x) { return v.centroU + (x - v.cx) / v.rho; }
+
+  // Franja de vista general: el cuerpo a zoom 1, con su centro en el
+  // centro del canvas; ahí el cuerpo ocupa todo el ancho.
+  function centroCuerpo() { return (Layout.U.cuerpo[0] + Layout.U.cuerpo[1]) / 2; }
+  function generalUToX(v, u) { return v.cx + (u - centroCuerpo()) * v.W; }
+  function generalXToU(v, x) { return centroCuerpo() + (x - v.cx) / v.W; }
 
   // Intervalo de u visible en el canvas.
   function visibleU(v) { return [xToU(v, 0), xToU(v, v.ancho)]; }
@@ -64,6 +71,8 @@ var View = (function () {
     uToX: uToX,
     xToU: xToU,
     visibleU: visibleU,
+    generalUToX: generalUToX,
+    generalXToU: generalXToU,
     clampCenter: clampCenter,
     zoomAt: zoomAt
   };

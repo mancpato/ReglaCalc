@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Hito 2 cerrado (commit «Paso 7: lectura digital y medición; cierra el hito 2»): regla básica dibujada, arrastre macro y lectura digital; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 8 (zoom con la rueda, franja de vista general, acotado de la vista, teclado).
-- Abierto: medición de Miguel con `?medir` en la PC y la laptop (va a `PROGRESO.md`); revisión a ojo de los pasos 4 a 7; `verify.html` del hito 1.
+- Paso 8 hecho (commit «Paso 8: zoom y navegación»): rueda, franja de vista general, desplazar la vista con Z > 1 y teclas de 11.7 salvo M, N, G y F; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 9 (perillas de micro, Shift en el arrastre e imán).
+- Abierto: revisión a ojo de Miguel de los pasos 4 a 8; su medición con `?medir` (hito 2); `verify.html` del hito 1.
 
 ## Conductas verificadas
 

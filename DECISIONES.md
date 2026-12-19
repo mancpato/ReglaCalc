@@ -21,3 +21,8 @@
 - D19. El criterio "2 × 3 da 6.00 en D" del hito 2 se cumple con las cifras que la pantalla resuelve: a zoom 1, D muestra 6.0 si la escala mide menos de 1382 px y 6.00 si mide más; `readoutStep` no cambia.
 - D20. El criterio de 8 ms por cuadro se aplica a la mediana de los últimos 120 cuadros de un arrastre; el máximo se reporta junto a ella.
 - D21. La medición se enciende con `?medir` en la dirección (no es un campo del estado) y no se escribe en el fragmento.
+- D22. Un paso de rueda es 100 px de deltaY (o 3 líneas si deltaMode es de líneas); el zoom se multiplica por 1.15 elevado a los pasos, así un trackpad, que manda deltas chicos, no salta.
+- D23. + y − multiplican o dividen el zoom entre 2 por pulsación, centrado en la línea del cursor.
+- D24. La tecla I alterna entre los dos índices mientras la vista siga centrada en el último que eligió; si la vista se movió, vuelve a empezar por el índice que cae en [0, 1] (el izquierdo si caen los dos).
+- D25. La franja de vista general dibuja, a zoom 1: el contorno del cuerpo, la reglilla desplazada, los enteros de D como marcas cortas, la línea del cursor y el rectángulo de la parte visible con un color que contraste.
+- D26. M, N, G y F se agregan en los pasos del aumento, el nonio, el imán y el volteo.

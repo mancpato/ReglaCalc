@@ -3,8 +3,9 @@
 // Papel del archivo: crear el canvas, leer el estado de la dirección,
 // calcular la vista y dibujar cada cuadro en el orden de capas de la
 // sección 8.3. El dibujo se hace solo cuando algo cambia (noLoop y
-// redraw, sección 8.1). Interaction cambia el estado y llama
-// Programa.actualizar. Si la dirección lleva ?medir, cada cuadro mide
+// redraw, sección 8.1). Interaction cambia el estado (arrastre, rueda,
+// franja de vista general y teclado) y llama Programa.actualizar, que
+// acota la vista y escribe la dirección. Si la dirección lleva ?medir, cada cuadro mide
 // su tiempo de dibujo y Panels muestra la mediana y el máximo de los
 // últimos 120 (criterio del hito 2: menos de 8 ms).
 //
@@ -76,6 +77,7 @@ function draw() {
   Render.escalas(ctx);      // capa 3
   Render.puentes(ctx);      // capa 6
   Cursor.marco(ctx);        // capa 7
+  Render.vistaGeneral(ctx); // capa 8
   Panels.actualizar(Programa.estado, Programa.vista, tm);
   if (Programa.medir) {
     Programa.tiempos.push(performance.now() - t0);

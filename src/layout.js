@@ -2,7 +2,8 @@
 //
 // Papel del archivo: reunir en un solo lugar las medidas de la sección 6
 // (en mm, o en u para lo horizontal), los colores de los temas
-// (sección 8.5) y el cálculo de la geometría vertical de cada cara:
+// (sección 8.5), las constantes de la rueda y del teclado (sección 11)
+// y el cálculo de la geometría vertical de cada cara:
 // dónde empieza y termina cada estator, la reglilla y la franja de cada
 // escala. No usa p5 ni el DOM.
 //
@@ -35,9 +36,20 @@ var Layout = (function () {
     letraMin: 9,
     zonaTactil: 44,
     franjaVista: 30,
+    margenVistaGeneral: 4, // espacio arriba y abajo del cuerpo en la franja
+    anchoMinVisible: 4,    // ancho mínimo del rectángulo visible en la franja
     rectaLog: 60,
     sombraMarco: 3
   };
+
+  // Rueda (sección 11.5): un paso son 100 px de deltaY, o 3 líneas si
+  // deltaMode es de líneas; el zoom se multiplica por factor^pasos, así
+  // los deltas chicos de un trackpad dan cambios chicos.
+  var RUEDA = { pxPorPaso: 100, lineasPorPaso: 3, factor: 1.15 };
+
+  // Teclado (sección 11.7): + y − multiplican o dividen el zoom entre
+  // factorZoom; con Shift, las flechas y A/D mueven 0.1 px.
+  var TECLADO = { factorZoom: 2, pasoPx: 1, pasoPxShift: 0.1 };
 
   // Longitud de marca por rango 0 a 4, como fracción de la franja.
   var LONGITUD_MARCA = [0.50, 0.38, 0.30, 0.22, 0.16];
@@ -52,21 +64,26 @@ var Layout = (function () {
   };
 
   // Colores de la sección 8.5. El tinte del cristal lleva su opacidad.
+  // vistaGeneral es el color del rectángulo visible en la franja de
+  // vista general (sección 8.6), elegido para contrastar con el cuerpo.
   var TEMAS = {
     ivory: {
       fondo: '#D9D4C7', cuerpo: '#F4EFE1', reglilla: '#F8F4EA', puente: '#E4DDCB',
       tintaNegra: '#111111', tintaRoja: '#B91C1C',
-      tinte: ['#9FC3D6', 0.20], lineaCursor: '#000000', marcoCursor: '#6B7280'
+      tinte: ['#9FC3D6', 0.20], lineaCursor: '#000000', marcoCursor: '#6B7280',
+      vistaGeneral: '#2563EB'
     },
     yellow: {
       fondo: '#BFB39A', cuerpo: '#F2D648', reglilla: '#F5DC5C', puente: '#DCC23C',
       tintaNegra: '#111111', tintaRoja: '#A31515',
-      tinte: ['#7FA8C0', 0.20], lineaCursor: '#000000', marcoCursor: '#4B5563'
+      tinte: ['#7FA8C0', 0.20], lineaCursor: '#000000', marcoCursor: '#4B5563',
+      vistaGeneral: '#1D4ED8'
     },
     dark: {
       fondo: '#0F1216', cuerpo: '#1E2228', reglilla: '#252A31', puente: '#171A1F',
       tintaNegra: '#E8E6DF', tintaRoja: '#F87171',
-      tinte: ['#FFFFFF', 0.08], lineaCursor: '#F5F5F5', marcoCursor: '#9CA3AF'
+      tinte: ['#FFFFFF', 0.08], lineaCursor: '#F5F5F5', marcoCursor: '#9CA3AF',
+      vistaGeneral: '#60A5FA'
     }
   };
 
@@ -117,6 +134,8 @@ var Layout = (function () {
     PX: PX,
     U: U,
     TEMAS: TEMAS,
+    RUEDA: RUEDA,
+    TECLADO: TECLADO,
     longitudMarca: longitudMarca,
     vertical: vertical,
     tema: tema

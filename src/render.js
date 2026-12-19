@@ -3,11 +3,13 @@
 // Papel del archivo: dibujar con p5, en el orden de capas de la sección
 // 8.3, todo lo que no es cursor ni panel: fondo del cuerpo y de la
 // reglilla, marcas, números, constantes, nombres y fórmulas de las
-// escalas, y los puentes laterales. Las marcas las decide Ticks; aquí
-// solo se convierten a píxeles (sección 8.2) y se pintan.
+// escalas, los puentes laterales y la franja de vista general. Las
+// marcas las decide Ticks; aquí solo se convierten a píxeles (sección
+// 8.2) y se pintan.
 //
 // sketch.js llama las capas en orden (fondos, tinte del cursor,
-// escalas, puentes, marco del cursor), porque el cursor se intercala.
+// escalas, puentes, marco del cursor, franja de vista general), porque
+// el cursor se intercala.
 // Convenciones: y0 es la y en px del borde superior del cuerpo; las
 // medidas verticales de Layout van en mm y se convierten con p_y.
 
@@ -129,5 +131,51 @@ var Render = (function () {
     text(sc.formula, xPx(ctx, Layout.U.formula + desp), yMedio);
   }
 
-  return { contexto: contexto, fondos: fondos, escalas: escalas, puentes: puentes, altoLetra: altoLetra };
+  // Capa 8: franja de vista general (sección 8.6), en los 30 px de
+  // arriba del canvas. Muestra el cuerpo a zoom 1, simplificado:
+  // contorno, reglilla desplazada, enteros de D como marcas cortas y
+  // línea del cursor; encima, el rectángulo de la parte visible en el
+  // color vistaGeneral del tema. El rectángulo nunca mide menos de
+  // anchoMinVisible px, para que se vea a zoom alto.
+  function vistaGeneral(ctx) {
+    var v = ctx.v, g = ctx.g, e = ctx.e, tm = ctx.tm, cu = Layout.U.cuerpo;
+    var altoFranja = Layout.PX.franjaVista, m = Layout.PX.margenVistaGeneral;
+    var y0 = m, y1 = altoFranja - m;
+    function gx(u) { return View.generalUToX(v, u); }
+    function gy(mm) { return y0 + (mm / g.alto) * (y1 - y0); }
+
+    strokeWeight(1);
+    stroke(tm.tintaNegra);
+    fill(tm.cuerpo);
+    rect(gx(cu[0]) + 0.5, y0, gx(cu[1]) - gx(cu[0]) - 1, y1 - y0);
+    fill(tm.reglilla);
+    rect(gx(cu[0] + e.slideU), gy(g.slide[0]), gx(cu[1] + e.slideU) - gx(cu[0] + e.slideU),
+         gy(g.slide[1]) - gy(g.slide[0]));
+
+    // Enteros de D: marcas que ocupan el alto de la franja de D.
+    g.franjas.forEach(function (f) {
+      if (f.id !== 'D') return;
+      var D = Scales.get('D');
+      for (var k = 1; k <= 10; k++) {
+        var x = gx(D.valToU(k));
+        line(x, gy(f.y0), x, gy(f.y1));
+      }
+    });
+
+    stroke(tm.lineaCursor);
+    line(gx(e.cursorU), y0, gx(e.cursorU), y1);
+
+    var vis = View.visibleU(v);
+    var xa = gx(vis[0]), xb = gx(vis[1]), minimo = Layout.PX.anchoMinVisible;
+    if (xb - xa < minimo) { var c = (xa + xb) / 2; xa = c - minimo / 2; xb = c + minimo / 2; }
+    var relleno = color(tm.vistaGeneral);
+    relleno.setAlpha(40);
+    fill(relleno);
+    stroke(tm.vistaGeneral);
+    strokeWeight(2);
+    rect(xa, 1, xb - xa, altoFranja - 2);
+  }
+
+  return { contexto: contexto, fondos: fondos, escalas: escalas, puentes: puentes,
+           vistaGeneral: vistaGeneral, altoLetra: altoLetra };
 })();
