@@ -18,3 +18,6 @@
 - D16. Las constantes se dibujan con una marca de rango 1 y su rótulo en letra grande.
 - D17. Las barras de 3 mm del marco del cursor van por fuera del cuerpo, arriba y abajo, y la pestaña de la perilla de micro (10 × 4 mm) encima de la barra superior; el canvas reserva ese espacio.
 - D18. Al tomar la reglilla o el cursor, el canvas recibe el foco sin mostrar el contorno de foco; el contorno aparece solo al llegar con el teclado.
+- D19. El criterio "2 × 3 da 6.00 en D" del hito 2 se cumple con las cifras que la pantalla resuelve: a zoom 1, D muestra 6.0 si la escala mide menos de 1382 px y 6.00 si mide más; `readoutStep` no cambia.
+- D20. El criterio de 8 ms por cuadro se aplica a la mediana de los últimos 120 cuadros de un arrastre; el máximo se reporta junto a ella.
+- D21. La medición se enciende con `?medir` en la dirección (no es un campo del estado) y no se escribe en el fragmento.

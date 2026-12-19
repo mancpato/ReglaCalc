@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 6 hecho (commit «Paso 6: cursor y arrastre»): `src/cursor.js` (tinte, marco, línea alineada) e `src/interaction.js` (arrastre macro de reglilla y cursor); pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 7 (`src/panels.js` con la lectura digital y medición del tiempo de dibujo; cierra el hito 2).
-- Abierto: Miguel revisa a ojo los pasos 4 a 6 (arrastre con ratón y dedo, 2 × 3 = 6) y `verify.html` del hito 1.
+- Hito 2 cerrado (commit «Paso 7: lectura digital y medición; cierra el hito 2»): regla básica dibujada, arrastre macro y lectura digital; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 8 (zoom con la rueda, franja de vista general, acotado de la vista, teclado).
+- Abierto: medición de Miguel con `?medir` en la PC y la laptop (va a `PROGRESO.md`); revisión a ojo de los pasos 4 a 7; `verify.html` del hito 1.
 
 ## Conductas verificadas
 

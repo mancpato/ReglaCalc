@@ -5,3 +5,7 @@ html, body { margin: 0; padding: 0; background: #D9D4C7; font-family: system-ui,
 #regla { margin: 0 1rem; }
 #regla canvas { display: block; touch-action: none; outline: none; }
 #regla canvas:focus-visible { outline: 2px solid #2563EB; }
+#paneles table.lectura { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#paneles table.lectura td { padding: 0.1rem 0.8rem 0.1rem 0; }
+#paneles table.lectura td.nombre { font-weight: bold; min-width: 3rem; }
+#paneles p.medicion { font-size: 0.9rem; color: #374151; }

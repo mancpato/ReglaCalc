@@ -4,7 +4,9 @@
 // calcular la vista y dibujar cada cuadro en el orden de capas de la
 // sección 8.3. El dibujo se hace solo cuando algo cambia (noLoop y
 // redraw, sección 8.1). Interaction cambia el estado y llama
-// Programa.actualizar.
+// Programa.actualizar. Si la dirección lleva ?medir, cada cuadro mide
+// su tiempo de dibujo y Panels muestra la mediana y el máximo de los
+// últimos 120 (criterio del hito 2: menos de 8 ms).
 //
 // De arriba abajo el canvas tiene: la franja de vista general (30 px),
 // el espacio de la pestaña de la perilla y de la barra superior del
@@ -16,6 +18,8 @@ var Programa = {
   vista: null,      // resultado de View.compute
   geo: null,        // resultado de Layout.vertical
   y0: 0,            // y en px del borde superior del cuerpo
+  medir: /[?&]medir\b/.test(window.location.search),
+  tiempos: [],      // tiempos de dibujo en ms, si medir
 
   // Después de cambiar el estado: acota la vista, redibuja y programa
   // la escritura de la dirección.
@@ -63,6 +67,7 @@ function windowResized() {
 }
 
 function draw() {
+  var t0 = performance.now();
   var tm = Layout.tema(Programa.estado.theme);
   background(tm.fondo);
   var ctx = Render.contexto(Programa.estado, Programa.vista, Programa.geo, tm, Programa.y0);
@@ -71,4 +76,10 @@ function draw() {
   Render.escalas(ctx);      // capa 3
   Render.puentes(ctx);      // capa 6
   Cursor.marco(ctx);        // capa 7
+  Panels.actualizar(Programa.estado, Programa.vista, tm);
+  if (Programa.medir) {
+    Programa.tiempos.push(performance.now() - t0);
+    if (Programa.tiempos.length > 120) Programa.tiempos.shift();
+    Panels.mostrarMedicion(Programa.tiempos);
+  }
 }

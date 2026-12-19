@@ -6,3 +6,10 @@
 - Medido por: Claude Code, con `node verify-node.js` en Node 20.20.2 (Ubuntu); `verify.html` en el navegador lo confirma Miguel.
 - Abierto: confirmar APROBADO en `verify.html` en el navegador.
 - Decisiones: D01 a D09
+
+### Hito 2 Regla básica dibujada — 2026-12-19
+- Qué quedó: página con las 7 escalas básicas (`render.js`), cursor con tinte, marco y línea alineada (`cursor.js`), arrastre macro de reglilla y cursor (`interaction.js`), lectura digital (`panels.js`) y medición del tiempo de dibujo con `?medir`.
+- Línea base: 12 de 12 pruebas ✓, 12 de 12 controles negativos fallan; ✗ conocidos: ninguno. Referencia de Claude web en Chrome sin pantalla a 1600 px: D = 6.0 con 2 × 3, mediana 3.5 ms (máximo 12.4 ms) en 120 cuadros.
+- Medido por: pendiente (Miguel, con `index.html?medir`, en la PC y en la laptop; criterio: mediana menor que 8 ms).
+- Abierto: medición de Miguel; revisión a ojo de los pasos 4 a 7 en Chrome y Firefox; `verify.html` del hito 1.
+- Decisiones: D10 a D21
