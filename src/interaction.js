@@ -22,23 +22,27 @@
 // menos de 3 px. Las marcas son las que da Ticks.generate a la densidad
 // actual. Al soltar un micro no actúa, para no deshacer el ajuste fino.
 //
-// El cálculo (iniciar y mover un arrastre, ajustes del imán) recibe el
-// estado y la vista como argumentos y no toca el DOM, para poder
-// probarse en Node.js; los manejadores de eventos lo llaman con
-// Programa.estado y Programa.vista.
+// Varios dedos (sección 11.4): el control de punteros lleva la cuenta de
+// los punteros presionados sobre el canvas. Un segundo puntero termina
+// el arrastre donde está y empieza el pellizco, que solo cambia el zoom
+// y la vista: ningún dedo mueve la reglilla ni el cursor mientras dura.
+// Al levantarse o cancelarse uno de los dos dedos, el pellizco termina y
+// los punteros que quedan no hacen nada hasta que se levantan todos; un
+// dedo nuevo que llegue mientras tanto tampoco.
 //
-// Llegan en pasos posteriores: el pellizco (paso 10), la ganancia 1/Z_c
-// del cursor con aumento (paso 11) y las teclas M, N y F.
+// El cálculo (el control de punteros, el arrastre, el pellizco y los
+// ajustes del imán) recibe el estado y la vista como argumentos y no
+// toca el DOM, para poder probarse en Node.js; los manejadores de
+// eventos lo llaman con Programa.estado y Programa.vista.
+//
+// Llegan en pasos posteriores: la ganancia 1/Z_c del cursor con aumento
+// (paso 11) y las teclas M, N y F.
 
 var Interaction = (function () {
   'use strict';
 
-  // Arrastre en curso. Campos según el objeto:
-  //   'cursor', 'slide': diferencia (u del punto tomado − posición);
-  //   'microCursor', 'microSlide': xPrevio, desfase (u del punto tomado
-  //     − posición) e y, para marcar el punto tomado;
-  //   'vista': uTomado; 'franja': nada más.
-  var arrastre = null;
+  // Control de punteros de la página (ver nuevoControl).
+  var control = null;
 
   // Último índice elegido con la tecla I: { cual, centro, slideU }.
   var indiceUltimo = null;
@@ -194,6 +198,111 @@ var Interaction = (function () {
   }
 
   // ---------------------------------------------------------------
+  // Pellizco (sección 11.4, sin DOM)
+  // ---------------------------------------------------------------
+
+  // Distancia horizontal entre dos puntos, con el mínimo de 11.4. El
+  // mínimo se aplica también durante el gesto, no solo a D₀: si los dedos
+  // empiezan casi alineados en vertical, con D sin mínimo el primer
+  // movimiento daría Z = Z₀·D/40, un salto de zoom.
+  function distancia(p1, p2) {
+    return Math.max(Math.abs(p2.x - p1.x), Layout.PX.distMinPellizco);
+  }
+
+  // Empieza un pellizco con los dedos en p1 y p2: guarda D₀, Z₀ y el u
+  // bajo el punto medio (u_m).
+  function iniciarPellizco(p1, p2, e, v) {
+    return { d0: distancia(p1, p2), z0: e.zoom, uMedio: View.xToU(v, (p1.x + p2.x) / 2) };
+  }
+
+  // Con los dedos en p1 y p2: Z = Z₀·D/D₀, acotado a [1, 10 000], y el
+  // centro que deja u_m bajo el punto medio actual. Si el punto medio se
+  // mueve, la vista se desplaza con él. El acotado del centro (11.5) lo
+  // hace Programa.actualizar, como en los demás cambios de la vista.
+  function moverPellizco(g, p1, p2, e, v) {
+    var z = Math.min(10000, Math.max(1, g.z0 * distancia(p1, p2) / g.d0));
+    e.zoom = z;
+    e.viewCenterU = g.uMedio - ((p1.x + p2.x) / 2 - v.cx) / (v.W * z);
+  }
+
+  // ---------------------------------------------------------------
+  // Control de punteros (sección 11.4, sin DOM)
+  // ---------------------------------------------------------------
+
+  // Estado de los punteros presionados:
+  //   punteros: posición de cada puntero presionado, por su id;
+  //   arrastre: el arrastre en curso o null. Campos según el objeto:
+  //     'cursor', 'slide': diferencia (u del punto tomado − posición);
+  //     'microCursor', 'microSlide': xPrevio, desfase (u del punto tomado
+  //       − posición) e y, para marcar el punto tomado;
+  //     'vista': uTomado; 'franja': nada más; y siempre id, el puntero;
+  //   pellizco: el pellizco en curso o null, con ids (sus dos punteros);
+  //   bloqueado: un gesto terminó con punteros presionados; nada responde
+  //     hasta que se levantan todos.
+  function nuevoControl() {
+    return { punteros: {}, arrastre: null, pellizco: null, bloqueado: false };
+  }
+
+  function cuantos(c) { return Object.keys(c.punteros).length; }
+
+  // Un puntero se presiona en p; obj es lo que tomaría según 11.2 (solo
+  // cuenta si es el único puntero). Devuelve 'arrastre' o 'pellizco' si
+  // empieza uno de ellos, o null si el puntero no hace nada.
+  function presionar(c, id, p, obj, e, v) {
+    c.punteros[id] = { x: p.x, y: p.y };
+    if (c.bloqueado || c.pellizco !== null) return null;   // un tercer dedo no cuenta
+    var ids = Object.keys(c.punteros);
+    if (ids.length === 1) {
+      if (obj === null) return null;
+      c.arrastre = iniciar(obj, p, e, v);
+      c.arrastre.id = id;
+      return 'arrastre';
+    }
+    // Segundo puntero: el arrastre, si lo hay, termina donde está (sin
+    // imán) y empieza el pellizco con la última posición de cada dedo.
+    c.arrastre = null;
+    var otro = ids[0] === String(id) ? ids[1] : ids[0];
+    c.pellizco = iniciarPellizco(c.punteros[otro], c.punteros[id], e, v);
+    c.pellizco.ids = [otro, String(id)];
+    return 'pellizco';
+  }
+
+  // Un puntero se mueve a p. Devuelve true si cambió el estado.
+  function moverPuntero(c, id, p, shift, e, v) {
+    if (!(id in c.punteros)) return false;
+    c.punteros[id] = { x: p.x, y: p.y };
+    if (c.pellizco !== null) {
+      if (c.pellizco.ids.indexOf(String(id)) < 0) return false;
+      moverPellizco(c.pellizco, c.punteros[c.pellizco.ids[0]], c.punteros[c.pellizco.ids[1]], e, v);
+      return true;
+    }
+    if (c.arrastre !== null && c.arrastre.id === id) {
+      mover(c.arrastre, p, shift, e, v);
+      return true;
+    }
+    return false;
+  }
+
+  // Un puntero se levanta (pointerup) o se cancela (pointercancel o
+  // pérdida de captura): el gesto en que participa termina y el estado
+  // se queda como está. Devuelve el arrastre que terminó, para que quien
+  // llama aplique el imán si fue un pointerup, o null.
+  function quitar(c, id) {
+    if (!(id in c.punteros)) return null;
+    delete c.punteros[id];
+    var a = null;
+    if (c.pellizco !== null && c.pellizco.ids.indexOf(String(id)) >= 0) {
+      c.pellizco = null;
+      c.bloqueado = true;
+    } else if (c.arrastre !== null && c.arrastre.id === id) {
+      a = c.arrastre;
+      c.arrastre = null;
+    }
+    if (cuantos(c) === 0) c.bloqueado = false;
+    return a;
+  }
+
+  // ---------------------------------------------------------------
   // Imán (sección 11.6, sin DOM)
   // ---------------------------------------------------------------
 
@@ -262,55 +371,65 @@ var Interaction = (function () {
   // Manejadores de eventos
   // ---------------------------------------------------------------
 
+  // Todo puntero presionado sobre el canvas se captura, aunque no tome
+  // nada: así su pointerup llega aunque se suelte fuera, y el control no
+  // se queda con un puntero que ya no existe. Con dos dedos el pellizco
+  // funciona aunque el primero haya caído en una zona sin objeto.
   function alPresionar(ev) {
-    if (arrastre !== null) return;                  // un segundo puntero: paso 10
     var canvas = ev.currentTarget;
     var p = punto(ev, canvas);
-    var obj = objetivo(p);
-    if (obj === null) return;
-    ev.preventDefault();
-    canvas.focus({ preventScroll: true, focusVisible: false });
+    var solo = cuantos(control) === 0;
+    var r = presionar(control, ev.pointerId, p, solo ? objetivo(p) : null,
+                      Programa.estado, Programa.vista);
     canvas.setPointerCapture(ev.pointerId);
-    arrastre = iniciar(obj, p, Programa.estado, Programa.vista);
-    arrastre.id = ev.pointerId;
-    if (obj === 'franja') mover(arrastre, p, ev.shiftKey, Programa.estado, Programa.vista);
-    Programa.actualizar();                          // un clic en la franja ya mueve la vista;
-  }                                                 // en un micro aparece el punto tomado
+    if (r === null) return;
+    ev.preventDefault();
+    if (r === 'arrastre') {
+      canvas.focus({ preventScroll: true, focusVisible: false });
+      if (control.arrastre.objeto === 'franja') {
+        mover(control.arrastre, p, ev.shiftKey, Programa.estado, Programa.vista);
+      }
+    }
+    Programa.actualizar();          // un clic en la franja ya mueve la vista; en un
+  }                                 // micro aparece el punto tomado; en un pellizco se va
 
   function alMover(ev) {
-    if (arrastre === null || ev.pointerId !== arrastre.id) return;
+    var p = punto(ev, ev.currentTarget);
+    if (!moverPuntero(control, ev.pointerId, p, ev.shiftKey, Programa.estado, Programa.vista)) return;
     ev.preventDefault();
-    mover(arrastre, punto(ev, ev.currentTarget), ev.shiftKey, Programa.estado, Programa.vista);
     Programa.actualizar();
   }
 
   // Al soltar un arrastre macro con el imán encendido, se aplica el
   // ajuste de 11.6.
   function alSoltar(ev) {
-    if (arrastre === null || ev.pointerId !== arrastre.id) return;
-    var e = Programa.estado, v = Programa.vista, a = arrastre;
-    arrastre = null;
-    if (e.snapOn && a.objeto === 'slide') {
+    if (!(ev.pointerId in control.punteros)) return;
+    var e = Programa.estado, v = Programa.vista;
+    var a = quitar(control, ev.pointerId);
+    if (a !== null && e.snapOn && a.objeto === 'slide') {
       var s = ajusteReglilla(e, v);
       if (s !== null) fijar(e, 'slide', s);
-    } else if (e.snapOn && a.objeto === 'cursor') {
+    } else if (a !== null && e.snapOn && a.objeto === 'cursor') {
       var c = ajusteCursor(e, v, escalaEnY(punto(ev, ev.currentTarget).y));
       if (c !== null) fijar(e, 'cursor', c);
     }
-    Programa.actualizar();                          // quita la marca del punto tomado
+    Programa.actualizar();          // quita la marca del punto tomado
   }
 
-  // Cancelar o perder la captura termina el arrastre donde está.
+  // pointercancel o pérdida de captura: el gesto termina donde está, sin
+  // imán. Tras un pointerup, la pérdida de captura llega con el puntero
+  // ya quitado y no hace nada.
   function alTerminar(ev) {
-    if (arrastre === null || ev.pointerId !== arrastre.id) return;
-    arrastre = null;
+    if (!(ev.pointerId in control.punteros)) return;
+    quitar(control, ev.pointerId);
     Programa.actualizar();
   }
 
   // Punto tomado del micro en curso, { u, y } con u absoluta, o null.
   function puntoTomado() {
-    if (arrastre === null || arrastre.desfase === undefined) return null;
-    return { u: posicion(Programa.estado, objetoDe(arrastre.objeto)) + arrastre.desfase, y: arrastre.y };
+    var a = control.arrastre;
+    if (a === null || a.desfase === undefined) return null;
+    return { u: posicion(Programa.estado, objetoDe(a.objeto)) + a.desfase, y: a.y };
   }
 
   // Cambia el zoom dejando fijo el u bajo la x dada (sección 11.5).
@@ -380,6 +499,7 @@ var Interaction = (function () {
   }
 
   function instalar(canvas) {
+    control = nuevoControl();
     canvas.addEventListener('pointerdown', alPresionar);
     canvas.addEventListener('pointermove', alMover);
     canvas.addEventListener('pointerup', alSoltar);
@@ -395,6 +515,12 @@ var Interaction = (function () {
     // Cálculo sin DOM, expuesto para las comprobaciones en Node.js.
     iniciar: iniciar,
     mover: mover,
+    iniciarPellizco: iniciarPellizco,
+    moverPellizco: moverPellizco,
+    nuevoControl: nuevoControl,
+    presionar: presionar,
+    moverPuntero: moverPuntero,
+    quitar: quitar,
     ajusteReglilla: ajusteReglilla,
     ajusteCursor: ajusteCursor
   };

@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 9 hecho (commit «Paso 9: ajuste fino e imán»): perillas de micro con zonas de 44 px, ganancia 1/10 con Shift, imán con la tecla G; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 10 (pellizco y varios dedos, reglas de 11.4).
-- Abierto: revisión a ojo de Miguel de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
+- Paso 10 hecho (commit «Paso 10: pellizco y varios dedos»): segundo dedo termina el arrastre y empieza el pellizco con el punto medio fijo; levantar o cancelar un dedo termina el gesto; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 11 (cursor con aumento).
+- Abierto: revisión de Miguel del pellizco en un teléfono (servir con `python3 -m http.server`) y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
 
 ## Conductas verificadas
 

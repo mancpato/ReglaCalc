@@ -40,6 +40,7 @@ var Layout = (function () {
     franjaVista: 30,
     sepMarcas: 4,          // separación mínima de marcas, s (sección 2)
     iman: 3,               // el imán ajusta a menos de esta distancia (11.6)
+    distMinPellizco: 40,   // mínimo de la distancia horizontal entre dedos (11.4)
     radioPuntoTomado: 3,   // círculo que marca el punto tomado del micro
     margenVistaGeneral: 4, // espacio arriba y abajo del cuerpo en la franja
     anchoMinVisible: 4,    // ancho mínimo del rectángulo visible en la franja
