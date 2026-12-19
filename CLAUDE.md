@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 19 hecho, hito 5 y plan cerrados (commit «Paso 19: temas y cierre; cierra el hito 5»): selector de tema, página HTML con las variables del tema, prueba 16 de contraste; pruebas 1 a 16 aprobadas en 6.2 s.
+- Paso 20, fuera del plan, hecho (commit «Paso 20: panel de controles»): panel con las teclas y los gestos a la derecha de la tabla de lectura, generado desde `Panels.AYUDA`; pruebas 1 a 16 aprobadas.
 - Lo siguiente: las revisiones manuales de Miguel; luego, si se decide, la lista "Posterior" de la sección 14.
-- Abierto: pellizco en un teléfono; medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9, 16 a 19, de los hitos 3 y 4 y de los tres temas en las tres máquinas.
+- Abierto: pellizco en un teléfono; medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9 y 16 a 20, de los hitos 3 y 4 y de los tres temas en las tres máquinas.
 
 ## Conductas verificadas
 

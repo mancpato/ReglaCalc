@@ -1,8 +1,9 @@
 // panels.js — Paneles de texto en HTML.
 //
 // Papel del archivo: escribir en el div #paneles lo que no se dibuja en
-// el canvas: la lectura digital (sección 12.1), el panel de factor
-// (12.2), el ejercicio con análisis de error (12.4) y, si la página se
+// el canvas: la lectura digital (sección 12.1) con el panel de
+// controles a su derecha, el panel de factor (12.2), el ejercicio con
+// análisis de error (12.4) y, si la página se
 // abrió con ?medir, el tiempo de dibujo por cuadro. También calcula,
 // sin p5, lo que dibuja la recta de logaritmos (12.3): Panels.recta da
 // las barras y las marcas del eje, y Render.rectaLog las pinta. El
@@ -40,6 +41,18 @@ var Panels = (function () {
   var GRAD = Math.PI / 180;
 
   function contenedor() { return document.getElementById('paneles'); }
+
+  // Fila de arriba de #paneles: la tabla de lectura y, a su derecha, el
+  // panel de controles. Se crea una vez; la tabla se rehace dentro.
+  var filaArriba = null;
+  function fila() {
+    if (!filaArriba) {
+      filaArriba = document.createElement('div');
+      filaArriba.className = 'filaArriba';
+      contenedor().insertBefore(filaArriba, contenedor().firstChild);
+    }
+    return filaArriba;
+  }
 
   // Divide entre 10^k un decimal escrito, corriendo el punto, sin pasar
   // por flotante y sin perder los ceros del final: "2.10", 1 -> "0.210".
@@ -157,7 +170,7 @@ var Panels = (function () {
 
   // Rehace la tabla cuando cambia la cara o el modo.
   function armarTabla(ids, tm) {
-    var c = contenedor();
+    var c = fila();
     if (tabla) tabla.remove();
     tabla = document.createElement('table');
     tabla.className = 'lectura';
@@ -392,11 +405,85 @@ var Panels = (function () {
     temaPuesto = tm;
   }
 
+  // ---------------------------------------------------------------
+  // Panel de controles: instrucciones básicas
+  // ---------------------------------------------------------------
+
+  // Lista única de la que sale el panel. Describe lo que hace
+  // interaction.js, no la especificación. Cada fila es { t: segmentos,
+  // donde { b: texto } va en negritas } y, si es de una tecla:
+  //   keys: los valores de KeyboardEvent.key que atiende;
+  //   campo: el campo del estado que la frase promete cambiar;
+  //   shift: la frase promete que con Shift el cambio es más fino;
+  //   soloAvanzado: la tecla solo actúa en modo avanzado; la fila no
+  //     aparece en modo básico.
+  // Un arnés pulsa cada tecla y comprueba la promesa contra el código.
+  var AYUDA = [
+    { titulo: 'Teclado', filas: [
+      { t: [{ b: '← →' }, ' mueven el cursor un píxel; con ', { b: 'Shift' }, ', una décima.'],
+        keys: ['ArrowLeft', 'ArrowRight'], campo: 'cursorU', shift: true },
+      { t: [{ b: 'A D' }, ' mueven la reglilla un píxel; con ', { b: 'Shift' }, ', una décima.'],
+        keys: ['a', 'd'], campo: 'slideU', shift: true },
+      { t: [{ b: '+ −' }, ' acercan o alejan la vista (zoom) en el cursor.'], keys: ['+', '-'], campo: 'zoom' },
+      { t: [{ b: '0' }, ' vuelve al zoom 1.'], keys: ['0'], campo: 'zoom' },
+      { t: [{ b: 'J' }, ' centra la vista en el cursor.'], keys: ['j'], campo: 'viewCenterU' },
+      { t: [{ b: 'I' }, ' centra la vista en un índice de la reglilla; otra vez, en el otro.'],
+        keys: ['i'], campo: 'viewCenterU' },
+      { t: [{ b: 'M' }, ' cambia la lupa del cursor (×1, ×2, ×4, ×10).'], keys: ['m'], campo: 'cursorMag' },
+      { t: [{ b: 'N' }, ' enciende o apaga el nonio.'], keys: ['n'], campo: 'vernierOn' },
+      { t: ['La lupa y el nonio se excluyen: encender uno apaga el otro.'] },
+      { t: [{ b: 'G' }, ' enciende o apaga el imán: al soltar un arrastre, ajusta a la marca más cercana.'],
+        keys: ['g'], campo: 'snapOn' },
+      { t: [{ b: 'F' }, ' voltea la regla.'], keys: ['f'], campo: 'side', soloAvanzado: true },
+      { t: [{ b: 'R' }, ' reinicia la reglilla, el cursor y el zoom.'], keys: ['r'], campo: 'slideU' },
+      { t: ['Las teclas no actúan mientras escribes en un campo.'] }
+    ] },
+    { titulo: 'Ratón', filas: [
+      { t: ['Arrastra el ', { b: 'cristal' }, ' para mover el cursor.'] },
+      { t: ['Arrastra la ', { b: 'reglilla' }, ' para moverla.'] },
+      { t: ['Las ', { b: 'perillas' }, ' (la pestaña sobre el cursor y los extremos de la reglilla) mueven fino.'] },
+      { t: ['Con ', { b: 'Shift' }, ', las perillas mueven más fino todavía.'] },
+      { t: ['La ', { b: 'rueda' }, ' hace zoom donde está el ratón.'] },
+      { t: ['Con zoom, arrastra ', { b: 'en otra parte' }, ' (no en el cursor ni en la reglilla) para desplazar la vista.'] },
+      { t: ['La ', { b: 'franja de arriba' }, ': un clic o un arrastre mueve la vista.'] },
+      { t: ['En pantalla táctil, ', { b: 'dos dedos' }, ' cambian el zoom.'] }
+    ] }
+  ];
+
+  var ayuda = null, modoAyuda = null;   // <div> del panel y modo con que se armó
+
+  // Arma el panel de controles para el modo dado: en básico se omiten
+  // las filas soloAvanzado.
+  function armarAyuda(modo) {
+    if (ayuda) ayuda.remove();
+    ayuda = document.createElement('div');
+    ayuda.className = 'controles';
+    AYUDA.forEach(function (g) {
+      var h = document.createElement('p');
+      h.className = 'titulo';
+      h.textContent = g.titulo;
+      ayuda.appendChild(h);
+      g.filas.forEach(function (f) {
+        if (f.soloAvanzado && modo !== 'advanced') return;
+        var p = document.createElement('p');
+        f.t.forEach(function (s) {
+          if (typeof s === 'string') p.appendChild(document.createTextNode(s));
+          else { var b = document.createElement('b'); b.textContent = s.b; p.appendChild(b); }
+        });
+        ayuda.appendChild(p);
+      });
+    });
+    fila().appendChild(ayuda);
+    modoAyuda = modo;
+  }
+
   // Actualiza todos los paneles HTML: el tema de la página, la lectura
-  // digital, el factor y el ejercicio.
+  // digital, el panel de controles (siempre visible), el factor y el
+  // ejercicio.
   function actualizar(estado, vista, tm) {
     aplicarTema(tm);
     actualizarLectura(estado, vista, tm);
+    if (modoAyuda !== estado.mode) armarAyuda(estado.mode);
     actualizarFactor(estado, vista);
     actualizarEjercicio(estado);
   }
@@ -536,6 +623,6 @@ var Panels = (function () {
   }
 
   return { actualizar: actualizar, mostrarMedicion: mostrarMedicion, lectura: lectura,
-           ejercicio: ejercicio, leerPlanteamiento: leerPlanteamiento,
+           ejercicio: ejercicio, leerPlanteamiento: leerPlanteamiento, AYUDA: AYUDA,
            operacion: operacion, OPERACIONES: OPERACIONES, factor: factor, recta: recta };
 })();

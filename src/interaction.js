@@ -41,7 +41,8 @@
 // toca el DOM, para poder probarse en Node.js; los manejadores de
 // eventos lo llaman con Programa.estado y Programa.vista.
 //
-// Llega en un paso posterior: la tecla F.
+// El panel de controles de la página (Panels.AYUDA) describe lo que
+// hace este archivo; si cambia una tecla o un gesto, cambia también ahí.
 
 var Interaction = (function () {
   'use strict';

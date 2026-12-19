@@ -27,3 +27,8 @@ button, select, input { background: var(--cuerpo); color: var(--tinta); border: 
 #paneles table.errores { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #paneles table.errores th, #paneles table.errores td { padding: 0.1rem 0.8rem 0.1rem 0; text-align: left; }
 #paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid var(--marco); }
+#paneles div.filaArriba { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 3rem; }
+#paneles div.controles { border: 1px solid var(--marco); padding: 0.4rem 0.8rem; font-size: 0.9rem; max-width: 34rem; }
+#paneles div.controles p { margin: 0.1rem 0; }
+#paneles div.controles p.titulo { font-weight: bold; margin-top: 0.4rem; }
+#paneles div.controles p.titulo:first-child { margin-top: 0; }
