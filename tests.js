@@ -12,8 +12,8 @@
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
 // Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
-// Pruebas 7 a 14: generador de marcas, cifras de lectura, nonio y
-// estado en la dirección; reciben una
+// Pruebas 7 a 15: generador de marcas, cifras de lectura, nonio, estado
+// en la dirección y ejercicio con análisis de error; reciben una
 // variante, un objeto
 // que vacío significa la corrida normal y que en los controles
 // negativos cambia un argumento del generador o del texto.
@@ -657,6 +657,77 @@ var Tests = (function () {
   }
 
   // ---------------------------------------------------------------
+  // 15. Ejercicio con análisis de error (sección 12.4, Panels.ejercicio).
+  //     - 1000 casos al azar (con semilla) de cada operación, con a, b y
+  //       v en [0.01, 1000] (uniformes en log), slideU en [−1.05, 1.05]
+  //       y cursorU en [−0.06, 1.06]: el producto de los factores (en
+  //       la división, el de la reglilla divide) es 1 + ε_total con
+  //       error relativo < 1e-12;
+  //     - 100 casos de cada operación con ajustes exactos (con el índice
+  //       que deja la lectura dentro de la escala) y v exacto: los tres
+  //       |ε| < 1e-12;
+  //     - caso de la década: 3 × 3.33 = 9.99 con ajustes que dan 10.02
+  //       en D, con cada índice, y v = 10.02: cuadra, cada |ε| < 0.005
+  //       (el único error real es el del cursor, 3.34 contra 3.33) y el
+  //       punto decimal es correcto;
+  //     - 2.37 × 4.81 con el índice derecho leído como 114: punto
+  //       incorrecto; leído como 11.4: correcto.
+  //     El control negativo quita el paso a la década (v.sinReducir):
+  //     con el índice derecho, ε reglilla sale −0.9 y el caso falla.
+  // ---------------------------------------------------------------
+  function prueba15(v) {
+    var op = { sinReducir: !!v.sinReducir }, fallas = [], peor = peorCaso();
+    var L = Math.log10, rnd = azar(15);
+    function producto(d) {
+      var e = {}; d.errores.forEach(function (r) { e[r.id] = r.eps; });
+      return d.oper === '*' ? (1 + e.reglilla) * (1 + e.cursor) * (1 + e.lectura)
+                            : (1 + e.cursor) * (1 + e.lectura) / (1 + e.reglilla);
+    }
+    function entre(lo, hi) { return lo + (hi - lo) * rnd(); }
+    ['*', '/'].forEach(function (oper) {
+      for (var i = 0; i < 1000; i++) {
+        var a = Math.pow(10, entre(-2, 3)), b = Math.pow(10, entre(-2, 3)), x = Math.pow(10, entre(-2, 3));
+        var d = Panels.ejercicio(a, b, oper, entre(-1.05, 1.05), entre(-0.06, 1.06), x, op);
+        peor.ver(errRel(producto(d), 1 + d.total.eps), oper + ' a=' + fmt(a) + ' b=' + fmt(b) + ' v=' + fmt(x));
+      }
+    });
+    if (!(peor.err < TOL)) fallas.push('producto contra 1 + ε_total: ' + fmt(peor.err) + ' en ' + peor.donde);
+
+    var peorExacto = peorCaso();
+    ['*', '/'].forEach(function (oper) {
+      for (var i = 0; i < 100; i++) {
+        var a = Math.pow(10, entre(-2, 3)), b = Math.pow(10, entre(-2, 3)), s, c;
+        var ma = L(a) - Math.floor(L(a)), mb = L(b) - Math.floor(L(b));
+        if (oper === '*') { s = ma; c = s + mb; if (c > 1) { s -= 1; c -= 1; } }
+        else { c = ma; s = c - mb; }
+        var d = Panels.ejercicio(a, b, oper, s, c, oper === '*' ? a * b : a / b, op);
+        d.errores.forEach(function (r) { peorExacto.ver(Math.abs(r.eps), oper + ' ' + r.id + ' a=' + fmt(a) + ' b=' + fmt(b)); });
+      }
+    });
+    if (!(peorExacto.err < TOL)) fallas.push('ajustes exactos: |ε| = ' + fmt(peorExacto.err) + ' en ' + peorExacto.donde);
+
+    [['izquierdo', L(3), L(10.02)], ['derecho', L(0.3), L(1.002)]].forEach(function (c) {
+      var d = Panels.ejercicio(3, 3.33, '*', c[1], c[2], 10.02, op);
+      var e = errRel(producto(d), 1 + d.total.eps);
+      var grandes = d.errores.filter(function (r) { return !(Math.abs(r.eps) < 0.005); })
+        .map(function (r) { return r.id + ' ε = ' + fmt(r.eps); });
+      if (!(e < TOL)) fallas.push('década, índice ' + c[0] + ': no cuadra (' + fmt(e) + ')');
+      if (grandes.length) fallas.push('década, índice ' + c[0] + ': ' + grandes.join(', '));
+      if (!d.puntoCorrecto) fallas.push('década, índice ' + c[0] + ': punto decimal juzgado incorrecto');
+    });
+
+    var d114 = Panels.ejercicio(2.37, 4.81, '*', L(0.237), L(1.14), 114, op);
+    var d11 = Panels.ejercicio(2.37, 4.81, '*', L(0.237), L(1.14), 11.4, op);
+    if (d114.puntoCorrecto) fallas.push('114: punto decimal juzgado correcto');
+    if (!d11.puntoCorrecto) fallas.push('11.4: punto decimal juzgado incorrecto');
+
+    return resultado(15, 'Ejercicio con análisis de error', fallas.length === 0,
+      'producto = 1 + ε_total (< 1e-12) en 2000 casos; ε < 1e-12 con ajustes exactos; década 9.99/10.02 cuadra con punto correcto; 114 incorrecto',
+      fallas.length === 0 ? 'peor producto ' + fmt(peor.err) + '; peor ε exacto ' + fmt(peorExacto.err) + '; década y 114 correctos'
+                          : fallas.join('; '), '1e-12 relativo; 0.005 por error en la década');
+  }
+
+  // ---------------------------------------------------------------
   // Controles negativos: cada prueba corre sobre un catálogo con un
   // defecto sembrado y debe fallar.
   // ---------------------------------------------------------------
@@ -693,7 +764,9 @@ var Tests = (function () {
     { prueba: prueba13, defecto: 'nonio con n = 9, comparado con round(f·10)',
       cat: function () { return { nNonio: 9 }; } },
     { prueba: prueba14, defecto: 'toFragment con 6 decimales',
-      cat: function () { return { decimales: 6 }; } }
+      cat: function () { return { decimales: 6 }; } },
+    { prueba: prueba15, defecto: 'δ sin llevar a (−0.5, 0.5]',
+      cat: function () { return { sinReducir: true }; } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
@@ -701,7 +774,7 @@ var Tests = (function () {
   function runAll() {
     var catalogo = { get: Scales.get };
     var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
-                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13, prueba14].map(function (f, i) {
+                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13, prueba14, prueba15].map(function (f, i) {
       try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });

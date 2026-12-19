@@ -2,10 +2,12 @@
 //
 // Papel del archivo: escribir en el div #paneles lo que no se dibuja en
 // el canvas: la lectura digital (sección 12.1), el panel de factor
-// (12.2) y, si la página se abrió con ?medir, el tiempo de dibujo por
-// cuadro. También calcula, sin p5, lo que dibuja la recta de
-// logaritmos (12.3): Panels.recta da las barras y las marcas del eje, y
-// Render.rectaLog las pinta. El ejercicio llega en el paso 18.
+// (12.2), el ejercicio con análisis de error (12.4) y, si la página se
+// abrió con ?medir, el tiempo de dibujo por cuadro. También calcula,
+// sin p5, lo que dibuja la recta de logaritmos (12.3): Panels.recta da
+// las barras y las marcas del eje, y Render.rectaLog las pinta. El
+// cálculo del ejercicio (Panels.ejercicio) tampoco usa p5 ni el DOM:
+// lo comprueba la prueba 15.
 //
 // La lectura de cada escala se toma en la línea del cursor: en un
 // estator u = cursorU; en la reglilla u = cursorU − slideU. Las cifras
@@ -32,6 +34,8 @@ var Panels = (function () {
   var idsActuales = '';  // ids de la cara dibujada, para rehacer la tabla
   var medicion = null;   // <p> del tiempo de dibujo
   var panelFactor = null; // <div> del panel de factor
+  var panelEj = null;     // { div, campo, enunciado, resto, campoV, aviso, resultado } del ejercicio
+  var ejResultado = null; // { exercise, datos } del último "Comparar"
 
   var GRAD = Math.PI / 180;
 
@@ -203,10 +207,181 @@ var Panels = (function () {
     });
   }
 
-  // Actualiza todos los paneles HTML: la lectura digital y el factor.
+  // ---------------------------------------------------------------
+  // Ejercicio con análisis de error (12.4)
+  // ---------------------------------------------------------------
+
+  // Lleva x a (−0.5, 0.5] sumándole un entero: el logaritmo de una razón
+  // referido a la década más cercana.
+  function aDecada(x) { return x - Math.ceil(x - 0.5); }
+
+  // Mantisa de 10^u: el número en [1, 10) que se lee en una escala C o D.
+  function mantisaDeU(u) { return Math.pow(10, u - Math.floor(u)); }
+
+  // Análisis de error de un ejercicio, sin p5 ni DOM.
+  //   a, b > 0; op '*' o '/'; slideU y cursorU al presionar "Comparar";
+  //   v > 0, lo que el alumno leyó.
+  // Lecturas reales (12.4): m(F) = mantisa de 10^slideU, c' = mantisa de
+  // 10^(cursorU − slideU) (C bajo la línea) y, en la división, d' =
+  // mantisa de 10^cursorU (D bajo la línea).
+  // Cada error se mide como δ = log10 de su razón de 12.4, llevado a la
+  // década más cercana (−0.5, 0.5], y ε = expm1(δ·ln 10), que no pierde
+  // cifras cuando ε es chico:
+  //   a × b: δ_reglilla = slideU − log a; δ_cursor = (cursorU − slideU)
+  //          − log b; δ_lectura = log v − cursorU (el resultado real
+  //          está en D bajo la línea); δ_total = suma de los tres.
+  //   a ÷ b: δ_cursor = cursorU − log a; δ_reglilla = (cursorU − slideU)
+  //          − log b; δ_lectura = log v − slideU (el resultado real está
+  //          bajo el índice); δ_total = δ_cursor + δ_lectura − δ_reglilla.
+  // Así los factores se multiplican exactamente (en la división, el de
+  // la reglilla divide) y dan 1 + ε_total, también cuando a·b y el
+  // resultado real caen en décadas vecinas (9.99 y 10.02). δ_total es
+  // log10 de v/(a·b) o v/(a/b) menos un entero k; el punto decimal de v
+  // es correcto si k = 0.
+  // op.sinReducir quita el paso a la década (control de la prueba 15).
+  function ejercicio(a, b, oper, slideU, cursorU, v, op) {
+    var red = (op && op.sinReducir) ? function (x) { return x; } : aDecada;
+    var la = Math.log10(a), lb = Math.log10(b), lv = Math.log10(v), uC = cursorU - slideU;
+    var dR, dC, dL, dT, lExacto;
+    if (oper === '*') {
+      dR = red(slideU - la); dC = red(uC - lb); dL = red(lv - cursorU);
+      dT = dR + dC + dL; lExacto = la + lb;
+    } else if (oper === '/') {
+      dC = red(cursorU - la); dR = red(uC - lb); dL = red(lv - slideU);
+      dT = dC + dL - dR; lExacto = la - lb;
+    } else throw new Error('Panels.ejercicio: operación desconocida: ' + oper);
+    function error(id, nombre, d) {
+      var eps = Math.expm1(d * Math.LN10);
+      return { id: id, nombre: nombre, delta: d, eps: eps, cifras: eps === 0 ? null : -Math.log10(Math.abs(eps)) };
+    }
+    var k = Math.round(lv - lExacto - dT);
+    var lecturas = { mF: mantisaDeU(slideU), c: mantisaDeU(uC) };
+    if (oper === '/') lecturas.d = mantisaDeU(cursorU);
+    return {
+      oper: oper, lecturas: lecturas,
+      errores: [error('reglilla', 'ajuste de la reglilla', dR), error('cursor', 'ajuste del cursor', dC),
+                error('lectura', 'lectura', dL)],
+      total: error('total', 'total', dT),
+      k: k, puntoCorrecto: k === 0
+    };
+  }
+
+  // Lee un planteamiento escrito por el usuario ("2.37 × 4.81", "6÷3",
+  // "2.37*4.81") y lo devuelve como lo guarda el estado ("2.37*4.81"),
+  // o null si no es a × b ni a ÷ b con a, b > 0.
+  function leerPlanteamiento(t) {
+    var limpio = String(t).replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/');
+    var e = State.normalize({ exercise: limpio }).exercise;
+    return (e !== '' && e === limpio) ? e : null;
+  }
+
+  // Partes de exercise: { a, b, oper } o null si está vacío.
+  function partesEjercicio(ex) {
+    var m = /^([\d.]+)([*/])([\d.]+)$/.exec(ex || '');
+    return m ? { a: parseFloat(m[1]), b: parseFloat(m[3]), oper: m[2], ta: m[1], tb: m[3] } : null;
+  }
+
+  function textoEps(eps) { return (eps < 0 ? '−' : '+') + Math.abs(eps).toPrecision(3); }
+
+  // Crea el panel del ejercicio: el campo para plantear (siempre a la
+  // vista, para poder escribir uno) y, si hay ejercicio, el enunciado,
+  // el campo de v, el botón "Comparar" y el resultado.
+  function armarEjercicio() {
+    var div = document.createElement('div');
+    div.className = 'ejercicio';
+    function el(tag, padre, texto) { var x = document.createElement(tag); if (texto) x.textContent = texto; padre.appendChild(x); return x; }
+    var linea = el('p', div);
+    var etiqueta = el('label', linea, 'Ejercicio (a × b o a ÷ b): ');
+    var campo = el('input', etiqueta);
+    campo.type = 'text';
+    campo.size = 14;
+    var aviso = el('span', linea);
+    aviso.className = 'aviso';
+    campo.addEventListener('change', function () {
+      var t = campo.value.trim();
+      var ex = t === '' ? '' : leerPlanteamiento(t);
+      if (ex === null) { aviso.textContent = ' Escribe a × b o a ÷ b, con a y b positivos.'; return; }
+      aviso.textContent = '';
+      Programa.estado.exercise = ex;
+      Programa.actualizar();
+    });
+    var resto = el('div', div);
+    var enunciado = el('p', resto);
+    enunciado.className = 'enunciado';
+    var lineaV = el('p', resto);
+    var etV = el('label', lineaV, 'Lo que leíste: ');
+    var campoV = el('input', etV);
+    campoV.type = 'text';
+    campoV.size = 10;
+    lineaV.appendChild(document.createTextNode(' '));
+    var boton = el('button', lineaV, 'Comparar');
+    boton.type = 'button';
+    var avisoV = el('span', lineaV);
+    avisoV.className = 'aviso';
+    var resultado = el('div', resto);
+    boton.addEventListener('click', function () {
+      var e = Programa.estado, p = partesEjercicio(e.exercise);
+      var v = /^\d+(\.\d+)?$|^\.\d+$/.test(campoV.value.trim()) ? parseFloat(campoV.value) : NaN;
+      if (!p) return;
+      if (!(v > 0)) { avisoV.textContent = ' Escribe un número positivo.'; return; }
+      avisoV.textContent = '';
+      ejResultado = { exercise: e.exercise, v: v, datos: ejercicio(p.a, p.b, p.oper, e.slideU, e.cursorU, v) };
+      escribirResultado(resultado, p);
+    });
+    contenedor().appendChild(div);
+    panelEj = { div: div, campo: campo, enunciado: enunciado, resto: resto, campoV: campoV, resultado: resultado };
+  }
+
+  // Escribe en el panel el resultado del último "Comparar".
+  function escribirResultado(cont, p) {
+    var d = ejResultado.datos, signo = p.oper === '*' ? '×' : '÷';
+    cont.textContent = '';
+    function el(tag, padre, texto) { var x = document.createElement(tag); if (texto !== undefined) x.textContent = texto; padre.appendChild(x); return x; }
+    var L = d.lecturas;
+    el('p', cont, 'La regla leyó: m(F) = ' + L.mF.toPrecision(6) + ', c′ = ' + L.c.toPrecision(6) +
+       (L.d !== undefined ? ', d′ = ' + L.d.toPrecision(6) : '') + '.');
+    var tabla = el('table', cont);
+    tabla.className = 'errores';
+    var cab = el('tr', tabla);
+    ['Error', 'ε', 'Cifras correctas'].forEach(function (t) { el('th', cab, t); });
+    d.errores.concat([d.total]).forEach(function (r) {
+      var tr = el('tr', tabla);
+      if (r.id === 'total') tr.className = 'total';
+      el('td', tr, r.nombre);
+      el('td', tr, textoEps(r.eps));
+      el('td', tr, r.cifras === null ? 'exacto' : r.cifras.toFixed(1));
+    });
+    el('p', cont, p.oper === '*' ? '(1 + ε reglilla)·(1 + ε cursor)·(1 + ε lectura) = 1 + ε total'
+                                 : '(1 + ε cursor)·(1 + ε lectura)/(1 + ε reglilla) = 1 + ε total');
+    el('p', cont, d.puntoCorrecto ? 'Punto decimal: correcto.'
+       : 'Punto decimal: incorrecto; con el punto en su lugar, ' + ejResultado.v + ' sería ' +
+         Number((ejResultado.v / Math.pow(10, d.k)).toPrecision(6)) + '.');
+  }
+
+  // Pone el panel del ejercicio de acuerdo con el estado. No lo ocultan
+  // las configuraciones: el campo para plantear está siempre, y el resto
+  // aparece cuando exercise no está vacío.
+  function actualizarEjercicio(estado) {
+    if (!panelEj) armarEjercicio();
+    var p = partesEjercicio(estado.exercise);
+    if (document.activeElement !== panelEj.campo) {
+      panelEj.campo.value = p ? p.ta + (p.oper === '*' ? ' × ' : ' ÷ ') + p.tb : '';
+    }
+    panelEj.resto.style.display = p ? '' : 'none';
+    if (!p) return;
+    panelEj.enunciado.textContent = 'Calcula ' + p.ta + (p.oper === '*' ? ' × ' : ' ÷ ') + p.tb;
+    if (!ejResultado || ejResultado.exercise !== estado.exercise) {
+      ejResultado = null;
+      panelEj.resultado.textContent = '';
+    }
+  }
+
+  // Actualiza todos los paneles HTML: la lectura digital, el factor y el
+  // ejercicio.
   function actualizar(estado, vista, tm) {
     actualizarLectura(estado, vista, tm);
     actualizarFactor(estado, vista);
+    actualizarEjercicio(estado);
   }
 
   // ---------------------------------------------------------------
@@ -344,5 +519,6 @@ var Panels = (function () {
   }
 
   return { actualizar: actualizar, mostrarMedicion: mostrarMedicion, lectura: lectura,
+           ejercicio: ejercicio, leerPlanteamiento: leerPlanteamiento,
            operacion: operacion, OPERACIONES: OPERACIONES, factor: factor, recta: recta };
 })();

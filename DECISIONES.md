@@ -57,3 +57,8 @@
 - D55. El fragmento guarda los números con 9 decimales, sin ceros finales y sin notación exponencial, para que un enlace reabra la regla a menos de 0.02 px a zoom 10 000. Reemplaza los 6 decimales de D12.
 - D56. La página atiende `hashchange` e ignora el fragmento que ella misma escribió (`State.esPropio`).
 - D57. El panel de factor muestra el exponente con su valor ("F = 10^0.022 = 1.05"), no con el identificador `slideU`.
+- D58. En el ejercicio, cada error se mide como log10 de su razón llevado a la década más cercana, (−0.5, 0.5]; así el producto cuadra también cuando a·b y el resultado real caen en décadas vecinas (9.99 y 10.02). La sección 12.4 no trae este caso.
+- D59. ε se calcula con expm1(δ·ln 10), para no perder cifras cuando es chico.
+- D60. δ_total es la suma de los tres δ (en la división, δ_cursor + δ_lectura − δ_reglilla), no log10 de v/(a·b) llevado a la década por separado: con errores grandes la suma sale de (−0.5, 0.5] y el producto no cuadraría en uno de cada tres casos al azar. Lo eligió Miguel. El punto decimal se juzga con esa misma década: es correcto si el entero k = log10(v/(a·b)) − δ_total es 0, no comparando órdenes de magnitud, que fallarían en 9.99 y 10.02.
+- D61. La verificación del ejercicio va como prueba 15; `verify.html` carga `src/panels.js`, cuyo cálculo (`Panels.ejercicio`) no usa p5 ni el DOM.
+- D62. El campo para plantear el ejercicio está siempre a la vista, para poder escribir uno; el enunciado, el campo de v, "Comparar" y el resultado aparecen cuando exercise no está vacío, y ninguna configuración los oculta.

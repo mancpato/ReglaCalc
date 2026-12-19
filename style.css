@@ -12,3 +12,10 @@ html, body { margin: 0; padding: 0; background: #D9D4C7; font-family: system-ui,
 #controles button[aria-pressed="true"] { background: #2563EB; color: #FFFFFF; border-color: #1D4ED8; }
 #paneles div.factor { margin-top: 0.6rem; }
 #paneles div.factor p { margin: 0.15rem 0; }
+#paneles div.ejercicio { margin-top: 0.6rem; }
+#paneles div.ejercicio p { margin: 0.25rem 0; }
+#paneles div.ejercicio p.enunciado { font-weight: bold; }
+#paneles div.ejercicio span.aviso { color: #92400E; }
+#paneles table.errores { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#paneles table.errores th, #paneles table.errores td { padding: 0.1rem 0.8rem 0.1rem 0; text-align: left; }
+#paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid #6B7280; }
