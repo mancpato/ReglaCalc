@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 21, fuera del plan, hecho (commit «Paso 21: ventana de controles»): Controles en una ventana emergente (H o "?") y dos columnas bajo el canvas; a 1480 × 800 la página cabe en básico y en avanzado; pruebas 1 a 16 aprobadas.
+- Paso 22, fuera del plan, hecho (commit «Paso 22: página única para compartir»): `node build-standalone.js` escribe `dist/regla-calculo.html` con todo dentro (1190 KiB); abre sola por file://; pruebas 1 a 16 aprobadas.
 - Lo siguiente: las revisiones manuales de Miguel; luego, si se decide, la lista "Posterior" de la sección 14.
-- Abierto: pellizco en un teléfono; medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9 y 16 a 21, de los hitos 3 y 4 y de los tres temas en las tres máquinas; en avanzado, con los resultados del ejercicio, la página pasa 58 px de 800.
+- Abierto: pellizco en un teléfono; medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9 y 16 a 22 (en el 22, abrir la página única con doble clic y subirla al sitio), de los hitos 3 y 4 y de los tres temas en las tres máquinas; en avanzado, con los resultados del ejercicio, la página pasa 58 px de 800.
 
 ## Conductas verificadas
 
