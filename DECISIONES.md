@@ -9,3 +9,8 @@
 - D07. La prueba 7 compara valores y rangos de C clásica; qué marcas llevan número se revisa en pantalla en el paso 5, porque la regla de números de la sección 7.4 numera medias y marcas finas que la regla física no numera.
 - D08. `ticks.js` recibe el ancho de los textos como opción (`anchoTexto`); si no se da, lo estima como 0.6 × alto de letra por carácter. En modo clásico las pruebas usan letras de 2.4 y 1.8 mm y un margen de 0.8 mm (4 px a 5 px/mm); el dibujo pasará el ancho medido.
 - D09. Un bloque de ancho nulo (un borde que coincide con un extremo del dominio) se descarta; su marca la emite el bloque vecino.
+- D10. La versión de p5.js es 1.11.13 (la sección 15 la dejaba abierta hasta la descarga).
+- D11. Las constantes de geometría y los colores de los temas viven en `layout.js`; los parámetros del generador (β, r, φ) siguen en `Ticks.OPCIONES`.
+- D12. En memoria, los interruptores del estado son booleanos; en la dirección se escriben como 0 o 1, y los números con hasta 6 decimales.
+- D13. `State.normalize` solo rechaza un `viewCenterU` fuera de [−1.2, 2.2]; el acotado de la sección 11.5 lo hace `View.clampCenter`, que conoce el ancho visible.
+- D14. Mientras no existe `render.js` (paso 5), `sketch.js` dibuja el cuerpo vacío.

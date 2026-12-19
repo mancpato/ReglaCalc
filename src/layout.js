@@ -1,0 +1,124 @@
+// layout.js — Geometría de la regla y constantes de dibujo.
+//
+// Papel del archivo: reunir en un solo lugar las medidas de la sección 6
+// (en mm, o en u para lo horizontal), los colores de los temas
+// (sección 8.5) y el cálculo de la geometría vertical de cada cara:
+// dónde empieza y termina cada estator, la reglilla y la franja de cada
+// escala. No usa p5 ni el DOM.
+//
+// Convenciones:
+//   - Lo vertical se mide en mm desde el borde superior del cuerpo y se
+//     convierte a px con p_y (View).
+//   - Lo horizontal se mide en u sobre la longitud de escala de 250 mm.
+
+var Layout = (function () {
+  'use strict';
+
+  var MM = {
+    longitudEscala: 250,   // ℓ: u de 0 a 1
+    anchoUtil: 300,        // el canvas muestra 300 mm a zoom 1
+    pyMin: 2.5,            // px/mm verticales mínimos (pantallas angostas)
+    franjaEscala: 6,
+    margenEstator: 2,
+    rendija: 1,
+    letraGrande: 2.4,      // rangos 0 y 1
+    letraChica: 1.8,       // rangos finos
+    carrilNonio: 4,
+    cristal: 18,
+    cristalAumento: 40,
+    barraMarco: 3,
+    perillaCursor: [10, 4],
+    perillaReglilla: 12
+  };
+
+  var PX = {
+    letraMin: 9,
+    zonaTactil: 44,
+    franjaVista: 30,
+    rectaLog: 60,
+    sombraMarco: 3
+  };
+
+  // Longitud de marca por rango 0 a 4, como fracción de la franja.
+  var LONGITUD_MARCA = [0.50, 0.38, 0.30, 0.22, 0.16];
+
+  var U = {
+    cuerpo: [-0.10, 1.10],
+    puenteIzq: [-0.10, -0.08],
+    puenteDer: [1.08, 1.10],
+    nombre: -0.075,
+    formula: 1.075,
+    recorridoCursor: [-0.06, 1.06]
+  };
+
+  // Colores de la sección 8.5. El tinte del cristal lleva su opacidad.
+  var TEMAS = {
+    ivory: {
+      fondo: '#D9D4C7', cuerpo: '#F4EFE1', reglilla: '#F8F4EA', puente: '#E4DDCB',
+      tintaNegra: '#111111', tintaRoja: '#B91C1C',
+      tinte: ['#9FC3D6', 0.20], lineaCursor: '#000000', marcoCursor: '#6B7280'
+    },
+    yellow: {
+      fondo: '#BFB39A', cuerpo: '#F2D648', reglilla: '#F5DC5C', puente: '#DCC23C',
+      tintaNegra: '#111111', tintaRoja: '#A31515',
+      tinte: ['#7FA8C0', 0.20], lineaCursor: '#000000', marcoCursor: '#4B5563'
+    },
+    dark: {
+      fondo: '#0F1216', cuerpo: '#1E2228', reglilla: '#252A31', puente: '#171A1F',
+      tintaNegra: '#E8E6DF', tintaRoja: '#F87171',
+      tinte: ['#FFFFFF', 0.08], lineaCursor: '#F5F5F5', marcoCursor: '#9CA3AF'
+    }
+  };
+
+  function longitudMarca(rango) {
+    return LONGITUD_MARCA[Math.min(rango, LONGITUD_MARCA.length - 1)];
+  }
+
+  // Geometría vertical de una cara, en mm desde el borde superior del
+  // cuerpo. Estator superior: margen y luego sus escalas; rendija;
+  // reglilla; rendija; estator inferior: sus escalas y luego el margen.
+  // Así el alto da 48 mm en modo básico y 66 mm en el avanzado.
+  function vertical(mode, side) {
+    var cat = Scales.catalog(mode, side);
+    var f = MM.franjaEscala, y = 0;
+    var franjas = [];
+    function region(ids, nombre, margenArriba, margenAbajo) {
+      var y0 = y;
+      y += margenArriba;
+      ids.forEach(function (id) {
+        franjas.push({ id: id, region: nombre, y0: y, y1: y + f, anchor: Scales.get(id).anchor });
+        y += f;
+      });
+      y += margenAbajo;
+      return [y0, y];
+    }
+    var superior = region(cat.upperStator, 'upperStator', MM.margenEstator, 0);
+    y += MM.rendija;
+    var reglilla = region(cat.slide, 'slide', 0, 0);
+    y += MM.rendija;
+    var inferior = region(cat.lowerStator, 'lowerStator', 0, MM.margenEstator);
+    return {
+      alto: y,
+      upperStator: superior,
+      slide: reglilla,
+      lowerStator: inferior,
+      franjas: franjas
+    };
+  }
+
+  function tema(nombre) {
+    var t = TEMAS[nombre];
+    if (!t) throw new Error('Layout.tema: tema desconocido: ' + nombre);
+    return t;
+  }
+
+  return {
+    MM: MM,
+    PX: PX,
+    U: U,
+    TEMAS: TEMAS,
+    longitudMarca: longitudMarca,
+    vertical: vertical,
+    tema: tema
+  };
+})();

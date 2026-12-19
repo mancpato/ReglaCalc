@@ -1,0 +1,144 @@
+// state.js — Estado de la aplicación (AppState) y su copia en la dirección.
+//
+// Papel del archivo: definir los campos del estado (sección 3), sus
+// valores iniciales y rangos, la función que los deja consistentes
+// (normalize) y la lectura y escritura del fragmento de la dirección
+// (#s=0.30103&c=0.77815&n=1). No usa p5; solo toca window al escribir
+// la dirección, para poder probarse en verify.html y en Node.js.
+//
+// Las posiciones se guardan en u. Los interruptores se guardan como
+// booleanos y se escriben como 0 o 1 en la dirección.
+
+var State = (function () {
+  'use strict';
+
+  // Un campo: clave en la dirección, valor inicial y una función que
+  // convierte el texto de la dirección (o un valor ya en memoria) en un
+  // valor válido, o devuelve undefined si no lo es.
+  function numeroEn(min, max) {
+    return function (v) {
+      var x = (typeof v === 'number') ? v : (/^-?\d+(\.\d+)?$/.test(String(v)) ? parseFloat(v) : NaN);
+      return (isFinite(x) && x >= min && x <= max) ? x : undefined;
+    };
+  }
+  function unoDe(lista) {
+    return function (v) {
+      for (var i = 0; i < lista.length; i++) if (String(lista[i]) === String(v)) return lista[i];
+      return undefined;
+    };
+  }
+  function interruptor(v) {
+    if (v === true || v === 1 || v === '1') return true;
+    if (v === false || v === 0 || v === '0') return false;
+    return undefined;
+  }
+  // Ejercicio: "a*b" o "a/b" con a, b > 0, o vacío.
+  function ejercicio(v) {
+    var t = String(v);
+    if (t === '') return '';
+    var m = /^(\d+(?:\.\d+)?)([*/])(\d+(?:\.\d+)?)$/.exec(t);
+    if (!m || !(parseFloat(m[1]) > 0) || !(parseFloat(m[3]) > 0)) return undefined;
+    return t;
+  }
+  // El centro de la vista se acota de verdad en View (sección 11.5),
+  // que conoce el ancho visible; aquí solo se rechaza lo absurdo.
+  var CAMPOS = [
+    { nombre: 'mode', clave: 'm', inicial: 'basic', leer: unoDe(['basic', 'advanced']) },
+    { nombre: 'side', clave: 'f', inicial: 'front', leer: unoDe(['front', 'back']) },
+    { nombre: 'slideU', clave: 's', inicial: 0, leer: numeroEn(-1.05, 1.05) },
+    { nombre: 'cursorU', clave: 'c', inicial: 0, leer: numeroEn(-0.06, 1.06) },
+    { nombre: 'zoom', clave: 'z', inicial: 1, leer: numeroEn(1, 10000) },
+    { nombre: 'viewCenterU', clave: 'v', inicial: 0.5, leer: numeroEn(-1.2, 2.2) },
+    { nombre: 'cursorMag', clave: 'cm', inicial: 1, leer: unoDe([1, 2, 4, 10]) },
+    { nombre: 'vernierOn', clave: 'n', inicial: false, leer: interruptor },
+    { nombre: 'vernierScaleId', clave: 'ns', inicial: 'D', leer: unoDe(Scales.ids) },
+    { nombre: 'snapOn', clave: 'g', inicial: false, leer: interruptor },
+    { nombre: 'classicTicks', clave: 'k', inicial: false, leer: interruptor },
+    { nombre: 'showReadout', clave: 'r', inicial: true, leer: interruptor },
+    { nombre: 'panelFactor', clave: 'pf', inicial: true, leer: interruptor },
+    { nombre: 'panelLogLine', clave: 'pl', inicial: true, leer: interruptor },
+    { nombre: 'exercise', clave: 'ex', inicial: '', leer: ejercicio },
+    { nombre: 'theme', clave: 'th', inicial: 'ivory', leer: unoDe(['ivory', 'yellow', 'dark']) }
+  ];
+
+  function initial() {
+    var s = {};
+    CAMPOS.forEach(function (c) { s[c.nombre] = c.inicial; });
+    return s;
+  }
+
+  // Reglas de consistencia (sección 3). Devuelve un estado nuevo:
+  //   - un valor fuera de rango o mal formado toma su valor inicial;
+  //   - en modo básico la cara es la frontal;
+  //   - si la escala del nonio no está en la cara visible, pasa a D.
+  function normalize(entrada) {
+    var s = {};
+    CAMPOS.forEach(function (c) {
+      var v = (entrada && c.nombre in entrada) ? c.leer(entrada[c.nombre]) : undefined;
+      s[c.nombre] = (v === undefined) ? c.inicial : v;
+    });
+    if (s.mode === 'basic') s.side = 'front';
+    if (Scales.idsOf(s.mode, s.side).indexOf(s.vernierScaleId) < 0) s.vernierScaleId = 'D';
+    return s;
+  }
+
+  // Lee un fragmento ("#s=0.3&n=1" o sin #). Las claves desconocidas se
+  // ignoran; las ausentes toman su valor inicial.
+  function fromFragment(fragmento) {
+    var texto = String(fragmento || '').replace(/^#/, '');
+    var crudo = {};
+    texto.split('&').forEach(function (par) {
+      if (!par) return;
+      var i = par.indexOf('=');
+      if (i < 0) return;
+      var clave = decodeURIComponent(par.slice(0, i)), valor = decodeURIComponent(par.slice(i + 1));
+      CAMPOS.forEach(function (c) { if (c.clave === clave) crudo[c.nombre] = valor; });
+    });
+    return normalize(crudo);
+  }
+
+  // Escribe en el fragmento solo los campos que difieren de su valor
+  // inicial, en el orden de la tabla. Los números van con hasta 6
+  // decimales, lo que basta para reproducir la posición en pantalla.
+  function toFragment(s) {
+    var partes = [];
+    CAMPOS.forEach(function (c) {
+      var v = s[c.nombre];
+      if (v === c.inicial) return;
+      var t;
+      if (typeof v === 'boolean') t = v ? '1' : '0';
+      else if (typeof v === 'number') t = String(Number(v.toFixed(6)));
+      else t = encodeURIComponent(v);
+      partes.push(c.clave + '=' + t);
+    });
+    return partes.length ? '#' + partes.join('&') : '';
+  }
+
+  // Escritura diferida: a lo más una cada 300 ms, con el último estado.
+  // history.replaceState puede fallar en file:// en algunos navegadores;
+  // entonces se usa location.replace con el fragmento.
+  var pendiente = null, temporizador = null;
+  function scheduleWrite(s) {
+    pendiente = s;
+    if (temporizador !== null) return;
+    temporizador = setTimeout(function () {
+      temporizador = null;
+      var frag = toFragment(pendiente);
+      var base = window.location.href.split('#')[0];
+      try {
+        window.history.replaceState(null, '', base + frag);
+      } catch (err) {
+        window.location.replace(base + (frag || '#'));
+      }
+    }, 300);
+  }
+
+  return {
+    CAMPOS: CAMPOS,
+    initial: initial,
+    normalize: normalize,
+    fromFragment: fromFragment,
+    toFragment: toFragment,
+    scheduleWrite: scheduleWrite
+  };
+})();

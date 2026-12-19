@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Hito 1 cerrado (commit «Paso 3: cifras de lectura; cierra el hito 1»): pruebas 1 a 12 y sus doce controles negativos aprobados en Node 20.
-- Lo siguiente: paso 4 (esqueleto de la página, p5.js 1.11.x en `lib/`, `state.js`, `view.js`, `layout.js`, `sketch.js`).
-- Abierto: Miguel confirma APROBADO en `verify.html` en el navegador.
+- Paso 4 hecho (commit «Paso 4: esqueleto de la página»): cuerpo vacío, estado, vista y geometría; p5.js 1.11.13 en `lib/`; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 5 (`src/render.js`, las 7 escalas básicas dibujadas a zoom 1).
+- Abierto: Miguel revisa a ojo la página en Chrome y Firefox, y `verify.html` del hito 1.
 
 ## Conductas verificadas
 

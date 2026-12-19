@@ -1,0 +1,7 @@
+/* style.css — Estilos de la página. El canvas no deja que el navegador
+   use los gestos táctiles (touch-action: none, sección 11.1). */
+html, body { margin: 0; padding: 0; background: #D9D4C7; font-family: system-ui, sans-serif; }
+#controles, #paneles { padding: 0.5rem 1rem; }
+#regla { margin: 0 1rem; }
+#regla canvas { display: block; touch-action: none; outline: none; }
+#regla canvas:focus-visible { outline: 2px solid #2563EB; }
