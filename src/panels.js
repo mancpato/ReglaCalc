@@ -1,10 +1,12 @@
 // panels.js — Paneles de texto en HTML.
 //
 // Papel del archivo: escribir en el div #paneles lo que no se dibuja en
-// el canvas: la lectura digital (sección 12.1) con el panel de
-// controles a su derecha, el panel de factor (12.2), el ejercicio con
-// análisis de error (12.4) y, si la página se
-// abrió con ?medir, el tiempo de dibujo por cuadro. También calcula,
+// el canvas, en dos columnas: a la izquierda la lectura digital
+// (sección 12.1); a la derecha el panel de factor (12.2), debajo el
+// ejercicio con análisis de error (12.4) y, si la página se abrió con
+// ?medir, el tiempo de dibujo por cuadro. Las instrucciones (Teclado y
+// Ratón, de Panels.AYUDA) van en una ventana emergente, un <dialog>
+// que abre la tecla H o el botón "?" (interaction.js). También calcula,
 // sin p5, lo que dibuja la recta de logaritmos (12.3): Panels.recta da
 // las barras y las marcas del eje, y Render.rectaLog las pinta. El
 // cálculo del ejercicio (Panels.ejercicio) tampoco usa p5 ni el DOM:
@@ -42,16 +44,21 @@ var Panels = (function () {
 
   function contenedor() { return document.getElementById('paneles'); }
 
-  // Fila de arriba de #paneles: la tabla de lectura y, a su derecha, el
-  // panel de controles. Se crea una vez; la tabla se rehace dentro.
-  var filaArriba = null;
-  function fila() {
-    if (!filaArriba) {
-      filaArriba = document.createElement('div');
-      filaArriba.className = 'filaArriba';
-      contenedor().insertBefore(filaArriba, contenedor().firstChild);
+  // Las dos columnas de #paneles: lectura y medio (factor y ejercicio).
+  // Se crean una vez, en ese orden; lo de dentro se rehace. Si la de
+  // lectura se oculta (display none), la otra queda a la izquierda.
+  var cols = null;
+  function columnas() {
+    if (!cols) {
+      cols = {};
+      ['lectura', 'medio'].forEach(function (n) {
+        var d = document.createElement('div');
+        d.className = 'col col-' + n;
+        contenedor().appendChild(d);
+        cols[n] = d;
+      });
     }
-    return filaArriba;
+    return cols;
   }
 
   // Divide entre 10^k un decimal escrito, corriendo el punto, sin pasar
@@ -170,7 +177,7 @@ var Panels = (function () {
 
   // Rehace la tabla cuando cambia la cara o el modo.
   function armarTabla(ids, tm) {
-    var c = fila();
+    var c = columnas().lectura;
     if (tabla) tabla.remove();
     tabla = document.createElement('table');
     tabla.className = 'lectura';
@@ -190,7 +197,7 @@ var Panels = (function () {
       tabla.appendChild(tr);
       filas[id] = { tr: tr, valor: tdV, operacion: tdO };
     });
-    c.insertBefore(tabla, c.firstChild);
+    c.appendChild(tabla);
     idsActuales = ids.join(',');
   }
 
@@ -198,7 +205,7 @@ var Panels = (function () {
   function actualizarLectura(estado, vista, tm) {
     var ids = Scales.idsOf(estado.mode, estado.side);
     if (ids.join(',') !== idsActuales) armarTabla(ids, tm);
-    tabla.style.display = estado.showReadout ? '' : 'none';
+    columnas().lectura.style.display = estado.showReadout ? '' : 'none';
     if (!estado.showReadout) return;
     var rhoEf = vista.rhoEf;
     var cat = Scales.catalog(estado.mode, estado.side);
@@ -341,7 +348,7 @@ var Panels = (function () {
       ejResultado = { exercise: e.exercise, v: v, datos: ejercicio(p.a, p.b, p.oper, e.slideU, e.cursorU, v) };
       escribirResultado(resultado, p);
     });
-    contenedor().appendChild(div);
+    columnas().medio.appendChild(div);
     panelEj = { div: div, campo: campo, enunciado: enunciado, resto: resto, campoV: campoV, resultado: resultado };
   }
 
@@ -416,7 +423,8 @@ var Panels = (function () {
   //   campo: el campo del estado que la frase promete cambiar;
   //   shift: la frase promete que con Shift el cambio es más fino;
   //   soloAvanzado: la tecla solo actúa en modo avanzado; la fila no
-  //     aparece en modo básico.
+  //     aparece en modo básico;
+  //   ventana: la tecla abre o cierra esta ventana y no cambia el estado.
   // Un arnés pulsa cada tecla y comprueba la promesa contra el código.
   var AYUDA = [
     { titulo: 'Teclado', filas: [
@@ -436,6 +444,8 @@ var Panels = (function () {
         keys: ['g'], campo: 'snapOn' },
       { t: [{ b: 'F' }, ' voltea la regla.'], keys: ['f'], campo: 'side', soloAvanzado: true },
       { t: [{ b: 'R' }, ' reinicia la reglilla, el cursor y el zoom.'], keys: ['r'], campo: 'slideU' },
+      { t: [{ b: 'H' }, ' abre o cierra esta ventana; ', { b: 'Esc' }, ' también la cierra.'],
+        keys: ['h'], ventana: true },
       { t: ['Las teclas no actúan mientras escribes en un campo.'] }
     ] },
     { titulo: 'Ratón', filas: [
@@ -445,24 +455,66 @@ var Panels = (function () {
       { t: ['Con ', { b: 'Shift' }, ', las perillas mueven más fino todavía.'] },
       { t: ['La ', { b: 'rueda' }, ' hace zoom donde está el ratón.'] },
       { t: ['Con zoom, arrastra ', { b: 'en otra parte' }, ' (no en el cursor ni en la reglilla) para desplazar la vista.'] },
-      { t: ['La ', { b: 'franja de arriba' }, ': un clic o un arrastre mueve la vista.'] },
-      { t: ['En pantalla táctil, ', { b: 'dos dedos' }, ' cambian el zoom.'] }
+      { t: ['La ', { b: 'franja de arriba' }, ': un clic o un arrastre mueve la vista.'] }
     ] }
   ];
 
-  var ayuda = null, modoAyuda = null;   // <div> del panel y modo con que se armó
+  var dialogo = null;                  // <dialog> de la ventana Controles
+  var ayuda = null, modoAyuda = null;   // <div> de su contenido y modo con que se armó
 
-  // Arma el panel de controles para el modo dado: en básico se omiten
-  // las filas soloAvanzado.
+  // Crea la ventana emergente "Controles", cerrada: título, contenido
+  // (armarAyuda) y botón "Cerrar". Se abre con showModal, que deja
+  // inerte el resto de la página: el puntero no llega al canvas. Un clic
+  // fuera del rectángulo de la ventana (sobre el fondo) la cierra; las
+  // teclas H y Esc las atiende interaction.js. No toca el estado.
+  function crearDialogo() {
+    dialogo = document.createElement('dialog');
+    dialogo.className = 'ayuda';
+    dialogo.setAttribute('aria-labelledby', 'ayudaTitulo');
+    var h = document.createElement('h2');
+    h.id = 'ayudaTitulo';
+    h.textContent = 'Controles';
+    dialogo.appendChild(h);
+    var pie = document.createElement('p');
+    pie.className = 'pie';
+    var cerrar = document.createElement('button');
+    cerrar.type = 'button';
+    cerrar.textContent = 'Cerrar';
+    cerrar.addEventListener('click', cerrarAyuda);
+    pie.appendChild(cerrar);
+    dialogo.appendChild(pie);
+    dialogo.addEventListener('click', function (ev) {
+      if (ev.target !== dialogo) return;
+      var r = dialogo.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) cerrarAyuda();
+    });
+    document.body.appendChild(dialogo);
+  }
+
+  function ayudaAbierta() { return dialogo !== null && dialogo.open; }
+  function abrirAyuda() {
+    if (!dialogo) crearDialogo();
+    if (modoAyuda !== Programa.estado.mode) armarAyuda(Programa.estado.mode);
+    if (!dialogo.open) dialogo.showModal();
+  }
+  function cerrarAyuda() { if (ayudaAbierta()) dialogo.close(); }
+
+  // Arma el contenido de la ventana para el modo dado: un div.grupo por
+  // grupo de AYUDA (Teclado, Ratón), que style.css pone lado a lado; en
+  // básico se omiten las filas soloAvanzado.
   function armarAyuda(modo) {
+    if (!dialogo) crearDialogo();
     if (ayuda) ayuda.remove();
     ayuda = document.createElement('div');
     ayuda.className = 'controles';
     AYUDA.forEach(function (g) {
+      var grupo = document.createElement('div');
+      grupo.className = 'grupo';
+      ayuda.appendChild(grupo);
       var h = document.createElement('p');
       h.className = 'titulo';
       h.textContent = g.titulo;
-      ayuda.appendChild(h);
+      grupo.appendChild(h);
       g.filas.forEach(function (f) {
         if (f.soloAvanzado && modo !== 'advanced') return;
         var p = document.createElement('p');
@@ -470,20 +522,19 @@ var Panels = (function () {
           if (typeof s === 'string') p.appendChild(document.createTextNode(s));
           else { var b = document.createElement('b'); b.textContent = s.b; p.appendChild(b); }
         });
-        ayuda.appendChild(p);
+        grupo.appendChild(p);
       });
     });
-    fila().appendChild(ayuda);
+    dialogo.insertBefore(ayuda, dialogo.lastChild);
     modoAyuda = modo;
   }
 
   // Actualiza todos los paneles HTML: el tema de la página, la lectura
-  // digital, el panel de controles (siempre visible), el factor y el
-  // ejercicio.
+  // digital, el factor y el ejercicio. La ventana de controles se arma
+  // al abrirla.
   function actualizar(estado, vista, tm) {
     aplicarTema(tm);
     actualizarLectura(estado, vista, tm);
-    if (modoAyuda !== estado.mode) armarAyuda(estado.mode);
     actualizarFactor(estado, vista);
     actualizarEjercicio(estado);
   }
@@ -548,12 +599,13 @@ var Panels = (function () {
     return r;
   }
 
-  // Escribe el panel de factor en #paneles, después de la tabla.
+  // Escribe el panel de factor arriba de la columna de en medio.
   function actualizarFactor(estado, vista) {
     if (!panelFactor) {
       panelFactor = document.createElement('div');
       panelFactor.className = 'factor';
-      contenedor().appendChild(panelFactor);
+      var m = columnas().medio;
+      m.insertBefore(panelFactor, m.firstChild);
     }
     panelFactor.style.display = estado.panelFactor ? '' : 'none';
     if (!estado.panelFactor) return;
@@ -614,7 +666,7 @@ var Panels = (function () {
     if (!medicion) {
       medicion = document.createElement('p');
       medicion.className = 'medicion';
-      contenedor().appendChild(medicion);
+      columnas().medio.appendChild(medicion);
     }
     var t = tiempos.slice().sort(function (a, b) { return a - b; });
     var mediana = t[Math.floor(t.length / 2)], maximo = t[t.length - 1];
@@ -624,5 +676,6 @@ var Panels = (function () {
 
   return { actualizar: actualizar, mostrarMedicion: mostrarMedicion, lectura: lectura,
            ejercicio: ejercicio, leerPlanteamiento: leerPlanteamiento, AYUDA: AYUDA,
+           abrirAyuda: abrirAyuda, cerrarAyuda: cerrarAyuda, ayudaAbierta: ayudaAbierta,
            operacion: operacion, OPERACIONES: OPERACIONES, factor: factor, recta: recta };
 })();

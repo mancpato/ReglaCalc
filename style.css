@@ -8,7 +8,10 @@
 html, body { margin: 0; padding: 0; background: var(--fondo); color: var(--tinta); font-family: system-ui, sans-serif; }
 #controles { padding: 0.5rem 1rem; }
 #controles label { color: var(--tinta); }
-#paneles { margin: 0.5rem 1rem 1rem; padding: 0.5rem 1rem; background: var(--cuerpo); color: var(--tinta); }
+#paneles { margin: 0.5rem 1rem 1rem; padding: 0.5rem 1rem; background: var(--cuerpo); color: var(--tinta);
+           display: flex; align-items: flex-start; gap: 2rem; }
+#paneles div.col-lectura { flex: none; }
+#paneles div.col-medio { flex: 0 1 40rem; min-width: 0; }
 #regla { margin: 0 1rem; }
 #regla canvas { display: block; touch-action: none; outline: none; }
 #regla canvas:focus-visible { outline: 2px solid var(--vista); }
@@ -18,17 +21,20 @@ button, select, input { background: var(--cuerpo); color: var(--tinta); border: 
 #paneles table.lectura td { padding: 0.1rem 0.8rem 0.1rem 0; }
 #paneles table.lectura td.nombre { font-weight: bold; min-width: 3rem; }
 #paneles p.medicion { font-size: 0.9rem; }
-#paneles div.factor { margin-top: 0.6rem; }
+#paneles div.factor { margin-bottom: 0.6rem; }
 #paneles div.factor p { margin: 0.15rem 0; }
-#paneles div.ejercicio { margin-top: 0.6rem; }
 #paneles div.ejercicio p { margin: 0.25rem 0; }
 #paneles div.ejercicio p.enunciado { font-weight: bold; }
 #paneles div.ejercicio span.aviso { color: var(--roja); }
 #paneles table.errores { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #paneles table.errores th, #paneles table.errores td { padding: 0.1rem 0.8rem 0.1rem 0; text-align: left; }
 #paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid var(--marco); }
-#paneles div.filaArriba { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 3rem; }
-#paneles div.controles { border: 1px solid var(--marco); padding: 0.4rem 0.8rem; font-size: 0.9rem; max-width: 34rem; }
-#paneles div.controles p { margin: 0.1rem 0; }
-#paneles div.controles p.titulo { font-weight: bold; margin-top: 0.4rem; }
-#paneles div.controles p.titulo:first-child { margin-top: 0; }
+dialog.ayuda { background: var(--cuerpo); color: var(--tinta); border: 1px solid var(--marco);
+               padding: 0.6rem 1rem; }
+dialog.ayuda::backdrop { background: color-mix(in srgb, var(--fondo) 60%, transparent); }
+dialog.ayuda h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+dialog.ayuda div.controles { font-size: 0.9rem; display: flex; align-items: flex-start; gap: 2rem; }
+dialog.ayuda div.grupo { flex: 1 1 auto; min-width: 0; }
+dialog.ayuda div.controles p { margin: 0.1rem 0; }
+dialog.ayuda div.controles p.titulo { font-weight: bold; }
+dialog.ayuda p.pie { margin: 0.6rem 0 0; text-align: right; }

@@ -41,8 +41,11 @@
 // toca el DOM, para poder probarse en Node.js; los manejadores de
 // eventos lo llaman con Programa.estado y Programa.vista.
 //
-// El panel de controles de la página (Panels.AYUDA) describe lo que
-// hace este archivo; si cambia una tecla o un gesto, cambia también ahí.
+// La ventana emergente "Controles" (Panels.AYUDA) describe lo que hace
+// este archivo; si cambia una tecla o un gesto, cambia también ahí.
+// Mientras está abierta, las teclas de la regla no actúan: solo H y Esc,
+// que la cierran (el puntero no llega al canvas porque la ventana es
+// modal).
 
 var Interaction = (function () {
   'use strict';
@@ -481,13 +484,25 @@ var Interaction = (function () {
     indiceUltimo = { cual: cual, centro: e.viewCenterU, slideU: e.slideU };
   }
 
-  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, N, G, F y R. Se
-  // ignora con el foco en un campo de texto o con Ctrl, Alt o Meta, para
-  // no tapar los atajos del navegador.
+  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, N, G, F y R,
+  // y H, que abre o cierra la ventana de controles. Se ignora con el foco
+  // en un campo de texto o con Ctrl, Alt o Meta, para no tapar los
+  // atajos del navegador. Con la ventana abierta solo actúan H y Esc;
+  // Esc se atiende aquí y no se deja al navegador, para que la cierre
+  // por el mismo camino que H.
   function alTeclado(ev) {
     if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     var t = ev.target, tag = (t && t.tagName) ? t.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'select' || tag === 'textarea' || (t && t.isContentEditable)) return;
+    if (ev.key === 'h' || ev.key === 'H') {
+      ev.preventDefault();
+      if (Panels.ayudaAbierta()) Panels.cerrarAyuda(); else Panels.abrirAyuda();
+      return;
+    }
+    if (Panels.ayudaAbierta()) {
+      if (ev.key === 'Escape') { ev.preventDefault(); Panels.cerrarAyuda(); }
+      return;
+    }
     var e = Programa.estado, v = Programa.vista, T = Layout.TECLADO;
     var px = ev.shiftKey ? T.pasoPxShift : T.pasoPx;
     switch (ev.key) {
@@ -544,7 +559,8 @@ var Interaction = (function () {
   // que aplican State.configurar), el de modo avanzado, el de volteo
   // (visible solo en modo avanzado), el que enciende el nonio, el
   // selector de su escala, el botón de marcas clásicas y el selector del
-  // tema, que pasa por State.normalize.
+  // tema, que pasa por State.normalize; al final, el botón "?" que abre
+  // la ventana de controles, que no toca el estado.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
@@ -619,6 +635,14 @@ var Interaction = (function () {
     });
     etTema.appendChild(selectorTema);
     cont.appendChild(etTema);
+    cont.appendChild(document.createTextNode('\u00a0\u00a0'));
+    var botonAyuda = document.createElement('button');
+    botonAyuda.type = 'button';
+    botonAyuda.textContent = '?';
+    botonAyuda.title = 'Controles (H)';
+    botonAyuda.setAttribute('aria-label', 'Controles');
+    botonAyuda.addEventListener('click', Panels.abrirAyuda);
+    cont.appendChild(botonAyuda);
   }
 
   // Pone los controles de acuerdo con el estado: cada botón marcado si
