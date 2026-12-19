@@ -1,17 +1,29 @@
 // sketch.js — Programa principal de p5 (modo global).
 //
 // Papel del archivo: crear el canvas, leer el estado de la dirección,
-// calcular la vista y dibujar cada cuadro. El dibujo se hace solo cuando
-// algo cambia (noLoop y redraw, sección 8.1).
+// calcular la vista y dibujar cada cuadro en el orden de capas de la
+// sección 8.3. El dibujo se hace solo cuando algo cambia (noLoop y
+// redraw, sección 8.1). Interaction cambia el estado y llama
+// Programa.actualizar.
 //
-// El dibujo de la regla lo hace Render; el cursor y los paneles llegan
-// en los pasos siguientes. Arriba queda reservada la franja de vista
-// general y abajo la recta de logaritmos.
+// De arriba abajo el canvas tiene: la franja de vista general (30 px),
+// el espacio de la pestaña de la perilla y de la barra superior del
+// cursor, el cuerpo, la barra inferior del cursor y la recta de
+// logaritmos (60 px, si está encendida).
 
 var Programa = {
   estado: null,     // AppState normalizado
   vista: null,      // resultado de View.compute
-  geo: null         // resultado de Layout.vertical
+  geo: null,        // resultado de Layout.vertical
+  y0: 0,            // y en px del borde superior del cuerpo
+
+  // Después de cambiar el estado: acota la vista, redibuja y programa
+  // la escritura de la dirección.
+  actualizar: function () {
+    recalcular();
+    redraw();
+    State.scheduleWrite(Programa.estado);
+  }
 };
 
 // Ancho disponible para el canvas: el del contenedor.
@@ -20,14 +32,16 @@ function anchoDisponible() {
   return Math.max(200, Math.floor(cont.clientWidth));
 }
 
-// Recalcula la vista y la geometría, y ajusta el alto del canvas.
+// Recalcula la vista y la geometría. Devuelve el tamaño del canvas.
 function recalcular() {
-  var e = Programa.estado;
+  var e = Programa.estado, MM = Layout.MM;
   var ancho = anchoDisponible();
   e.viewCenterU = View.clampCenter(e, ancho);
   Programa.vista = View.compute(e, ancho);
   Programa.geo = Layout.vertical(e.mode, e.side);
-  var alto = Layout.PX.franjaVista + Math.ceil(Programa.geo.alto * Programa.vista.py) +
+  var py = Programa.vista.py;
+  Programa.y0 = Layout.PX.franjaVista + Math.ceil((MM.perillaCursor[1] + MM.barraMarco) * py);
+  var alto = Programa.y0 + Math.ceil((Programa.geo.alto + MM.barraMarco) * py) + 2 +
              (e.panelLogLine ? Layout.PX.rectaLog : 0);
   return { ancho: ancho, alto: alto };
 }
@@ -38,6 +52,7 @@ function setup() {
   var c = createCanvas(t.ancho, t.alto);
   c.parent('regla');
   c.elt.setAttribute('tabindex', '0');
+  Interaction.instalar(c.elt);
   noLoop();
 }
 
@@ -50,5 +65,10 @@ function windowResized() {
 function draw() {
   var tm = Layout.tema(Programa.estado.theme);
   background(tm.fondo);
-  Render.dibujar(Programa.estado, Programa.vista, Programa.geo, tm, Layout.PX.franjaVista);
+  var ctx = Render.contexto(Programa.estado, Programa.vista, Programa.geo, tm, Programa.y0);
+  Render.fondos(ctx);       // capa 1
+  Cursor.tinte(ctx);        // capa 2
+  Render.escalas(ctx);      // capa 3
+  Render.puentes(ctx);      // capa 6
+  Cursor.marco(ctx);        // capa 7
 }

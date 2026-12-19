@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 5 hecho (commit «Paso 5: escalas dibujadas»): `src/render.js` dibuja las 7 escalas básicas con marcas, números, constantes, nombres y fórmulas; pruebas 1 a 12 aprobadas.
-- Lo siguiente: ajustes de geometría que pida Miguel tras revisar a ojo; luego paso 6 (`cursor.js` e `interaction.js`).
-- Abierto: Miguel revisa a ojo las pantallas de los pasos 4 y 5 en Chrome y Firefox, y `verify.html` del hito 1.
+- Paso 6 hecho (commit «Paso 6: cursor y arrastre»): `src/cursor.js` (tinte, marco, línea alineada) e `src/interaction.js` (arrastre macro de reglilla y cursor); pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 7 (`src/panels.js` con la lectura digital y medición del tiempo de dibujo; cierra el hito 2).
+- Abierto: Miguel revisa a ojo los pasos 4 a 6 (arrastre con ratón y dedo, 2 × 3 = 6) y `verify.html` del hito 1.
 
 ## Conductas verificadas
 

@@ -6,6 +6,8 @@
 // escalas, y los puentes laterales. Las marcas las decide Ticks; aquí
 // solo se convierten a píxeles (sección 8.2) y se pintan.
 //
+// sketch.js llama las capas en orden (fondos, tinte del cursor,
+// escalas, puentes, marco del cursor), porque el cursor se intercala.
 // Convenciones: y0 es la y en px del borde superior del cuerpo; las
 // medidas verticales de Layout van en mm y se convierten con p_y.
 
@@ -22,12 +24,14 @@ var Render = (function () {
     return Math.max(Layout.PX.letraMin, mm * vista.py);
   }
 
-  // Dibuja todo lo que no es cursor ni panel.
-  function dibujar(estado, vista, geo, tm, y0) {
-    var ctx = { e: estado, v: vista, g: geo, tm: tm, y0: y0 };
-    fondos(ctx);
-    geo.franjas.forEach(function (f) { escala(ctx, f); });
-    puentes(ctx);
+  // Contexto de dibujo de un cuadro: lo comparten Render y Cursor.
+  function contexto(estado, vista, geo, tm, y0) {
+    return { e: estado, v: vista, g: geo, tm: tm, y0: y0 };
+  }
+
+  // Capa 3 completa: todas las escalas de la cara.
+  function escalas(ctx) {
+    ctx.g.franjas.forEach(function (f) { escala(ctx, f); });
   }
 
   function yPx(ctx, mm) { return ctx.y0 + mm * ctx.v.py; }
@@ -125,5 +129,5 @@ var Render = (function () {
     text(sc.formula, xPx(ctx, Layout.U.formula + desp), yMedio);
   }
 
-  return { dibujar: dibujar, altoLetra: altoLetra };
+  return { contexto: contexto, fondos: fondos, escalas: escalas, puentes: puentes, altoLetra: altoLetra };
 })();

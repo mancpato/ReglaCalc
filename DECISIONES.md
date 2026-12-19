@@ -16,3 +16,5 @@
 - D14. Mientras no existe `render.js` (paso 5), `sketch.js` dibuja el cuerpo vacío.
 - D15. En la regla dibujada solo llevan número las marcas de rango 0 y 1 (opción `rangoMaxNumero` de `Ticks.generate`, que `render.js` pone en 1); la regla de la sección 7.4 sola numeraba casi todas las marcas finas con un dígito suelto. Al hacer zoom los rangos se recalculan con la nueva densidad y aparecen más números.
 - D16. Las constantes se dibujan con una marca de rango 1 y su rótulo en letra grande.
+- D17. Las barras de 3 mm del marco del cursor van por fuera del cuerpo, arriba y abajo, y la pestaña de la perilla de micro (10 × 4 mm) encima de la barra superior; el canvas reserva ese espacio.
+- D18. Al tomar la reglilla o el cursor, el canvas recibe el foco sin mostrar el contorno de foco; el contorno aparece solo al llegar con el teclado.
