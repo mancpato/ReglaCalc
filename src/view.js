@@ -8,7 +8,9 @@
 //
 // Notación (sección 2): p = px por mm horizontales, p_y = px por mm
 // verticales, W = ancho de la escala sin zoom (250 mm · p),
-// rho = W · zoom (px por unidad de u).
+// rho = W · zoom (px por unidad de u), rhoEf = rho · Z_c (densidad
+// efectiva en la línea del cursor, sección 10; la usan la lectura
+// digital, las flechas, el contenido ampliado del cristal y el nonio).
 
 var View = (function () {
   'use strict';
@@ -25,6 +27,7 @@ var View = (function () {
       py: py,
       W: W,
       rho: W * estado.zoom,
+      rhoEf: W * estado.zoom * estado.cursorMag,
       cx: anchoPx / 2,
       centroU: estado.viewCenterU
     };

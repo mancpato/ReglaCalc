@@ -8,8 +8,9 @@
 // 8.2) y se pintan.
 //
 // sketch.js llama las capas en orden (fondos, tinte del cursor,
-// escalas, puentes, marco del cursor, franja de vista general), porque
-// el cursor se intercala.
+// escalas, contenido ampliado del cristal, puentes, marco del cursor,
+// franja de vista general), porque el cursor se intercala. El contenido
+// ampliado (Cursor.ampliado) reusa fondos y escalas con otra vista.
 // Convenciones: y0 es la y en px del borde superior del cuerpo; las
 // medidas verticales de Layout van en mm y se convierten con p_y.
 
@@ -26,8 +27,10 @@ var Render = (function () {
   }
 
   // Contexto de dibujo de un cuadro: lo comparten Render y Cursor.
-  function contexto(estado, vista, geo, tm, y0) {
-    return { e: estado, v: vista, g: geo, tm: tm, y0: y0 };
+  // recorte, opcional, es [x0, x1] en px: las escalas solo generan las
+  // marcas de ese tramo (el cristal con aumento); si falta, el canvas.
+  function contexto(estado, vista, geo, tm, y0, recorte) {
+    return { e: estado, v: vista, g: geo, tm: tm, y0: y0, recorte: recorte || null };
   }
 
   // Capa 3 completa: todas las escalas de la cara.
@@ -102,7 +105,8 @@ var Render = (function () {
     var sentido = desdeAbajo ? -1 : 1;
 
     // Intervalo visible en la u propia de la escala, dentro de su extensión.
-    var vis = View.visibleU(v);
+    var vis = ctx.recorte ? [View.xToU(v, ctx.recorte[0]), View.xToU(v, ctx.recorte[1])]
+                          : View.visibleU(v);
     var u0 = Math.max(vis[0] - desp, sc.extU[0]), u1 = Math.min(vis[1] - desp, sc.extU[1]);
     if (u1 <= u0) return;
 

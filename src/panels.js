@@ -7,7 +7,8 @@
 //
 // La lectura de cada escala se toma en la línea del cursor: en un
 // estator u = cursorU; en la reglilla u = cursorU − slideU. Las cifras
-// las decide Util.readoutStep con la densidad efectiva rho · Z_c.
+// las decide Util.readoutStep con la densidad efectiva de la vista
+// (vista.rhoEf = rho · Z_c, sección 10).
 
 var Panels = (function () {
   'use strict';
@@ -59,7 +60,7 @@ var Panels = (function () {
     if (ids.join(',') !== idsActuales) armarTabla(ids, tm);
     tabla.style.display = estado.showReadout ? '' : 'none';
     if (!estado.showReadout) return;
-    var rhoEf = vista.rho * estado.cursorMag;
+    var rhoEf = vista.rhoEf;
     var cat = Scales.catalog(estado.mode, estado.side);
     ids.forEach(function (id) {
       var sc = Scales.get(id);

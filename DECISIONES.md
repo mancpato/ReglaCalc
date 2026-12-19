@@ -33,3 +33,5 @@
 - D31. El pellizco solo cambia el zoom y la vista; durante el pellizco ningún dedo mueve la reglilla ni el cursor, aunque haya empezado sobre ellos.
 - D32. Para probar en el teléfono se sirve la carpeta con `python3 -m http.server`; la página sigue funcionando en `file://`.
 - D33. Tras un pellizco, mientras quede un dedo presionado tampoco responde un dedo nuevo; todo vuelve a responder cuando se levantan todos (lectura estricta de "el dedo que queda no hace nada hasta levantarse", sección 11.4). El mínimo de 40 px de D₀ se aplica también a D durante el gesto, para que dos dedos casi alineados en vertical no den un salto de zoom.
+- D34. El contenido ampliado del cristal se dibuja sobre un fondo propio (el del cuerpo o la reglilla con el tinte del tema), que tapa las marcas normales bajo el cristal.
+- D35. El rótulo del aumento va en la barra superior del marco, del lado izquierdo de la pestaña de la perilla.

@@ -75,6 +75,7 @@ function draw() {
   Render.fondos(ctx);       // capa 1
   Cursor.tinte(ctx);        // capa 2
   Render.escalas(ctx);      // capa 3
+  Cursor.ampliado(ctx);     // capa 4
   Render.puentes(ctx);      // capa 6
   Cursor.marco(ctx);        // capa 7
   Cursor.puntoTomado(ctx, Interaction.puntoTomado());

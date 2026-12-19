@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 10 hecho (commit «Paso 10: pellizco y varios dedos»): segundo dedo termina el arrastre y empieza el pellizco con el punto medio fijo; levantar o cancelar un dedo termina el gesto; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 11 (cursor con aumento).
-- Abierto: revisión de Miguel del pellizco en un teléfono (servir con `python3 -m http.server`) y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
+- Paso 11 hecho (commit «Paso 11: cursor con aumento»): tecla M (1, 2, 4, 10), contenido ampliado del cristal recortado con rho · Z_c (`View.compute` da `rhoEf`), rótulo del aumento, micro del cursor con ganancia 1/Z_c; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 12 (nonio).
+- Abierto: revisión de Miguel del aumento a ojo, del pellizco en un teléfono (`python3 -m http.server`) y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; a zoom bajo, con el cristal en un extremo, los puentes laterales (capa 6) se dibujan sin ampliar encima del contenido ampliado.
 
 ## Conductas verificadas
 

@@ -1,16 +1,22 @@
 // cursor.js — Dibujo del cursor: cristal, tinte, marco y línea.
 //
 // Papel del archivo: calcular dónde está el cursor en píxeles y
-// dibujarlo en dos capas de la sección 8.3:
+// dibujarlo en tres capas de la sección 8.3:
 //   - capa 2 (tinte): un rectángulo del color de tinte del tema bajo el
 //     cristal, entre el fondo y las marcas, para que las marcas
 //     conserven su contraste;
+//   - capa 4 (contenido ampliado, sección 10): con aumento Z_c > 1, el
+//     cristal muestra todas las escalas con la densidad efectiva
+//     rho · Z_c, centradas en la línea del cursor y recortadas al
+//     rectángulo del cristal, sobre un fondo propio que tapa las marcas
+//     normales;
 //   - capa 7 (marco): barras de 3 mm arriba y abajo del cuerpo, con su
-//     sombra, la pestaña de la perilla de micro, los bordes del cristal
-//     (1 px claro junto a 1 px oscuro) y la línea del cursor.
+//     sombra, la pestaña de la perilla de micro, el rótulo del aumento,
+//     los bordes del cristal (1 px claro junto a 1 px oscuro) y la línea
+//     del cursor.
 // La línea se alinea a la malla de píxeles físicos (sección 8.4).
 // También marca el punto tomado durante un micro (sección 11.3).
-// El aumento (sección 10) y el nonio (sección 9) llegan en el hito 3.
+// El nonio (sección 9) llega en el paso 12.
 
 var Cursor = (function () {
   'use strict';
@@ -46,6 +52,37 @@ var Cursor = (function () {
     rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
   }
 
+  // Capa 4: contenido ampliado del cristal (sección 10). La vista
+  // ampliada tiene densidad rhoEf y convierte con
+  // u = cursorU + (x − x_c)/rhoEf, x_c la línea del cursor en pantalla;
+  // en la reglilla, como u ya incluye slideU, es la misma conversión que
+  // u_c = cursorU − slideU de la sección 10. Se dibuja recortada al
+  // cristal, con borde duro: lo que no cabe no se ve. El fondo propio es
+  // primero el del canvas (rendijas y lo que cae fuera del cuerpo),
+  // luego cuerpo y reglilla en la vista ampliada, y encima el tinte.
+  function ampliado(ctx) {
+    if (ctx.e.cursorMag <= 1) return;
+    var c = geometria(ctx), v = ctx.v;
+    var va = {};
+    Object.keys(v).forEach(function (k) { va[k] = v[k]; });
+    va.rho = v.rhoEf;
+    va.cx = c.x;
+    va.centroU = ctx.e.cursorU;
+    var ca = Render.contexto(ctx.e, va, ctx.g, ctx.tm, ctx.y0, [c.izq, c.der]);
+
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
+    drawingContext.clip();
+    noStroke();
+    fill(ctx.tm.fondo);
+    rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
+    Render.fondos(ca);
+    tinte(ctx);
+    Render.escalas(ca);
+    drawingContext.restore();
+  }
+
   // x de la línea alineada a píxeles físicos y su grosor en px CSS.
   // d = pixelDensity(), g = max(1, round(d)) píxeles físicos de grosor;
   // con g impar la línea se centra en un píxel físico, con g par en el
@@ -72,6 +109,19 @@ var Cursor = (function () {
     rect(c.izq, c.barraInf[0], c.der - c.izq, c.barraInf[1] - c.barraInf[0]);
     rect(c.perilla.x0, c.perilla.y0, c.perilla.x1 - c.perilla.x0, c.perilla.y1 - c.perilla.y0, 2, 2, 0, 0);
     drawingContext.restore();
+
+    // Rótulo del aumento ("×4") en la barra superior, a la izquierda de
+    // la pestaña de la perilla, en el color del cuerpo para contrastar
+    // con el marco. Letra del alto de la barra, nunca menos de 9 px.
+    if (ctx.e.cursorMag > 1) {
+      var altoBarra = c.barraSup[1] - c.barraSup[0];
+      noStroke();
+      fill(tm.cuerpo);
+      textFont('sans-serif');
+      textSize(Math.max(Layout.PX.letraMin, 0.9 * altoBarra));
+      textAlign(RIGHT, CENTER);
+      text('×' + ctx.e.cursorMag, c.perilla.x0 - 3, (c.barraSup[0] + c.barraSup[1]) / 2);
+    }
 
     // Bordes del cristal: 1 px claro por fuera junto a 1 px oscuro por dentro.
     var a = lineaAlineada(c.izq), b = lineaAlineada(c.der);
@@ -105,6 +155,6 @@ var Cursor = (function () {
     circle(View.uToX(ctx.v, pt.u), pt.y, 2 * r);
   }
 
-  return { geometria: geometria, tinte: tinte, marco: marco, lineaAlineada: lineaAlineada,
+  return { geometria: geometria, tinte: tinte, ampliado: ampliado, marco: marco, lineaAlineada: lineaAlineada,
            puntoTomado: puntoTomado };
 })();

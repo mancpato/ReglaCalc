@@ -15,7 +15,8 @@
 //     queda bajo el puntero. Desplazar la vista hace lo mismo con el
 //     centro. En la franja de vista general el centro sigue al puntero.
 //   - micro: cada movimiento de Δx px mueve el objeto g·Δx/ρ, con
-//     g = 1/10; Shift multiplica g por 1/10. El punto tomado se marca.
+//     g = 1/10, o g = 1/Z_c para el cursor con aumento; Shift multiplica
+//     g por 1/10. El punto tomado se marca.
 //
 // Imán (sección 11.6): con snapOn, al soltar un arrastre macro de la
 // reglilla o del cursor se ajusta a la marca más cercana, si está a
@@ -35,8 +36,7 @@
 // toca el DOM, para poder probarse en Node.js; los manejadores de
 // eventos lo llaman con Programa.estado y Programa.vista.
 //
-// Llegan en pasos posteriores: la ganancia 1/Z_c del cursor con aumento
-// (paso 11) y las teclas M, N y F.
+// Llegan en pasos posteriores: las teclas N y F.
 
 var Interaction = (function () {
   'use strict';
@@ -51,6 +51,9 @@ var Interaction = (function () {
     cursor: [-0.06, 1.06],
     slide: [-1.05, 1.05]
   };
+
+  // Aumentos del cursor que recorre la tecla M (sección 10).
+  var AUMENTOS = [1, 2, 4, 10];
 
   // Escala compañera del estator para el índice de cada escala de la
   // reglilla (sección 11.6, ajuste a).
@@ -163,11 +166,13 @@ var Interaction = (function () {
     else e.slideU = u;
   }
 
-  // Ganancia micro (sección 11.3): 1/10 para la reglilla y para el
-  // cursor sin aumento. El 1/Z_c del cursor con aumento llega en el
-  // paso 11.
-  function gananciaMicro(shift) {
-    return Layout.MICRO.ganancia * (shift ? Layout.MICRO.factorShift : 1);
+  // Ganancia micro (sección 11.3) para el objeto 'cursor' o 'slide':
+  // 1/10 para la reglilla y para el cursor sin aumento; 1/Z_c para el
+  // cursor con aumento, así el contenido ampliado del cristal se mueve
+  // lo mismo que el puntero. Shift la multiplica por 1/10.
+  function gananciaMicro(objeto, shift, e) {
+    var g = (objeto === 'cursor' && e.cursorMag > 1) ? 1 / e.cursorMag : Layout.MICRO.ganancia;
+    return g * (shift ? Layout.MICRO.factorShift : 1);
   }
 
   // Empieza un arrastre de obj con el puntero en p. Devuelve el registro
@@ -192,7 +197,7 @@ var Interaction = (function () {
       fijar(e, a.objeto, View.xToU(v, p.x) - a.diferencia);
     } else {
       var o = objetoDe(a.objeto);
-      fijar(e, o, posicion(e, o) + gananciaMicro(shift) * (p.x - a.xPrevio) / v.rho);
+      fijar(e, o, posicion(e, o) + gananciaMicro(o, shift, e) * (p.x - a.xPrevio) / v.rho);
       a.xPrevio = p.x;
     }
   }
@@ -469,7 +474,7 @@ var Interaction = (function () {
     indiceUltimo = { cual: cual, centro: e.viewCenterU, slideU: e.slideU };
   }
 
-  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, G y R. Se
+  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, G y R. Se
   // ignora con el foco en un campo de texto o con Ctrl, Alt o Meta, para
   // no tapar los atajos del navegador.
   function alTeclado(ev) {
@@ -479,8 +484,8 @@ var Interaction = (function () {
     var e = Programa.estado, v = Programa.vista, T = Layout.TECLADO;
     var px = ev.shiftKey ? T.pasoPxShift : T.pasoPx;
     switch (ev.key) {
-      case 'ArrowLeft': fijar(e, 'cursor', e.cursorU - px / (v.rho * e.cursorMag)); break;
-      case 'ArrowRight': fijar(e, 'cursor', e.cursorU + px / (v.rho * e.cursorMag)); break;
+      case 'ArrowLeft': fijar(e, 'cursor', e.cursorU - px / v.rhoEf); break;
+      case 'ArrowRight': fijar(e, 'cursor', e.cursorU + px / v.rhoEf); break;
       case 'a': case 'A': fijar(e, 'slide', e.slideU - px / v.rho); break;
       case 'd': case 'D': fijar(e, 'slide', e.slideU + px / v.rho); break;
       case '+': zoomEn(View.uToX(v, e.cursorU), e.zoom * T.factorZoom); break;
@@ -488,6 +493,7 @@ var Interaction = (function () {
       case '0': e.zoom = 1; break;
       case 'j': case 'J': e.viewCenterU = e.cursorU; break;
       case 'i': case 'I': ev.preventDefault(); irAIndice(); return;
+      case 'm': case 'M': e.cursorMag = AUMENTOS[(AUMENTOS.indexOf(e.cursorMag) + 1) % AUMENTOS.length]; break;
       case 'g': case 'G': e.snapOn = !e.snapOn; break;
       case 'r': case 'R':
         e.slideU = 0; e.cursorU = 0; e.zoom = 1; e.viewCenterU = 0.5;
