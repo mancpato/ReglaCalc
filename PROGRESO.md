@@ -11,5 +11,5 @@
 - Qué quedó: zoom con rueda y teclado, franja de vista general, perillas de micro e imán, pellizco con varios dedos (`interaction.js`), cursor con aumento, nonio (`src/nonio.js`, prueba 13) y marcas clásicas guardadas (`Render.marcas`); nonio y aumento se excluyen.
 - Línea base: 13 de 13 pruebas ✓, 13 de 13 controles negativos fallan, en 6.2 s; prueba 13: C 803 de 803, S 802 de 802, LL3 800 de 800, con los dos sentidos; ✗ conocidos: ninguno.
 - Medido por: Claude Code, con `node verify-node.js` en Node 20.20.2 (Ubuntu), y arneses en Node del pellizco, de las cifras con aumento y de las marcas clásicas (mismas claves de C a Z = 1 y Z = 100; en modo normal 1 contra 347).
-- Abierto: revisión manual de Miguel del hito (pellizco en un teléfono, aumento, nonio, marcas clásicas, ratón y teclado en la laptop) y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; a zoom bajo, con el cristal en un extremo, los puentes se dibujan sin ampliar encima del contenido ampliado.
+- Abierto: revisión manual de Miguel del hito (pellizco en un teléfono, aumento, nonio, marcas clásicas, ratón y teclado en la laptop) y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
 - Decisiones: D22 a D44

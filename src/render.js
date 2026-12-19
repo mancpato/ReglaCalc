@@ -55,7 +55,8 @@ var Render = (function () {
   function marcas(e, v, sc, u0, u1, anchoTexto) {
     if (!e.classicTicks) {
       clasicas = { clave: null, porEscala: {} };
-      var op = anchoTexto ? { margen: 4, rangoMaxNumero: 1, anchoTexto: anchoTexto } : { numeros: false };
+      var op = anchoTexto ? { margen: Layout.PX.margenNumero, rangoMaxNumero: 1, anchoTexto: anchoTexto }
+                          : { numeros: false };
       return Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, op);
     }
     var clave = e.mode + '|' + e.side;
@@ -144,6 +145,9 @@ var Render = (function () {
   // rangos se recalculan con la nueva densidad y aparecen más números.
   // Las marcas crecen desde el borde de anclaje; el número va justo
   // después de la punta de la marca, del lado hacia donde crece.
+  // En S y T, el número rojo 90° − θ (m.complemento, sección 5.1) va a
+  // la derecha del negro, tras el margen con que Ticks reservó el par:
+  // 4 px en modo normal, 0.8 mm a zoom 1 en el clásico.
   function escala(ctx, franja) {
     var sc = Scales.get(franja.id);
     var desp = franja.region === 'slide' ? ctx.e.slideU : 0;
@@ -172,15 +176,24 @@ var Render = (function () {
     });
 
     noStroke();
-    fill(tinta);
-    textAlign(CENTER, desdeAbajo ? BOTTOM : TOP);
+    var vertical = desdeAbajo ? BOTTOM : TOP;
+    var margenRojo = ctx.e.classicTicks ? Layout.CLASICO.margen * v.p : Layout.PX.margenNumero;
     gen.marcas.forEach(function (m) {
       if (m.numero === null) return;
       var x = xPx(ctx, m.u + desp);
-      var largo = Layout.longitudMarca(m.rango) * alto;
+      var y = yBorde + sentido * (Layout.longitudMarca(m.rango) * alto + 1);
       textSize(altoLetra(v, m.rango));
-      text(m.numero, x, yBorde + sentido * (largo + 1));
+      fill(tinta);
+      textAlign(CENTER, vertical);
+      text(m.numero, x, y);
+      if (m.complemento !== null) {
+        fill(ctx.tm.tintaRoja);
+        textAlign(LEFT, vertical);
+        text(m.complemento, x + textWidth(m.numero) / 2 + margenRojo, y);
+      }
     });
+    fill(tinta);
+    textAlign(CENTER, vertical);
 
     // Constantes: marca de rango 1 y su rótulo en letra grande.
     sc.constants.forEach(function (c) {
@@ -196,11 +209,38 @@ var Render = (function () {
     });
 
     // Nombre a la izquierda y fórmula a la derecha, centrados en la franja.
-    var yMedio = (yPx(ctx, franja.y0) + yPx(ctx, franja.y1)) / 2;
-    textSize(altoLetra(v, 0));
-    textAlign(CENTER, CENTER);
-    text(sc.label, xPx(ctx, Layout.U.nombre + desp), yMedio);
-    text(sc.formula, xPx(ctx, Layout.U.formula + desp), yMedio);
+    var yMedio = (yPx(ctx, franja.y0) + yPx(ctx, franja.y1)) / 2, U = Layout.U;
+    rotulo(ctx, sc.label, U.nombre + desp, U.puenteIzq[1] + desp, sc.extU[0] + desp, yMedio);
+    rotulo(ctx, sc.formula, U.formula + desp, sc.extU[1] + desp, U.puenteDer[0] + desp, yMedio);
+  }
+
+  // Nombre o fórmula de una escala, en la letra grande. Va centrado en
+  // uc, pero se corre para quedar dentro del tramo libre [ua, ub] (en u,
+  // con el margen de los números a cada lado): entre el puente y el
+  // extremo de la escala. Si no cabe, se achica la letra hasta 9 px.
+  // Una fórmula "e^0.1x" se escribe con el exponente en letra menor y
+  // levantado.
+  function rotulo(ctx, t, uc, ua, ub, y) {
+    var m = Layout.PX.margenNumero;
+    var a = xPx(ctx, ua) + m, b = xPx(ctx, ub) - m;
+    var partes = t.split('^'), base = partes[0], exp = partes[1] || '';
+    var alto = altoLetra(ctx.v, 0);
+    function medir(h) {
+      textSize(h);
+      var wb = textWidth(base);
+      textSize(Math.max(Layout.PX.letraMin, 0.7 * h));
+      return { h: h, wb: wb, w: wb + (exp ? textWidth(exp) : 0) };
+    }
+    var d = medir(alto);
+    if (d.w > b - a && d.h > Layout.PX.letraMin) d = medir(Math.max(Layout.PX.letraMin, d.h * (b - a) / d.w));
+    var x = Math.max(a, Math.min(b - d.w, xPx(ctx, uc) - d.w / 2));
+    textAlign(LEFT, CENTER);
+    textSize(d.h);
+    text(base, x, exp ? y + 0.15 * d.h : y);
+    if (exp) {
+      textSize(Math.max(Layout.PX.letraMin, 0.7 * d.h));
+      text(exp, x + d.wb, y - 0.3 * d.h);
+    }
   }
 
   // Capa 8: franja de vista general (sección 8.6), en los 30 px de

@@ -2,8 +2,9 @@
 //
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1), el teclado de la ventana (sección 11.7) y los
-// controles de #controles (botón y selector del nonio, sección 9, y
-// botón de marcas clásicas, sección 7.5), y cambiar el estado en
+// controles de #controles (botón de modo avanzado, botón y selector del
+// nonio, sección 9, y botón de marcas clásicas, sección 7.5), y cambiar
+// el estado en
 // consecuencia. El nonio y el cursor con aumento se excluyen: encender
 // el nonio pone el aumento en 1 y subir el aumento con M apaga el nonio. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
@@ -516,7 +517,16 @@ var Interaction = (function () {
   // Controles del nonio en #controles (sección 9)
   // ---------------------------------------------------------------
 
-  var botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
+  var botonModo = null, botonNonio = null, selectorNonio = null, idsSelector = '', botonClasicas = null;
+
+  // Cambia entre modo básico y avanzado. El estado pasa por
+  // State.normalize, que en básico pone la cara frontal y lleva la
+  // escala del nonio a D si no está en la cara nueva.
+  function alternarModo() {
+    var e = Programa.estado;
+    e.mode = e.mode === 'basic' ? 'advanced' : 'basic';
+    Programa.estado = State.normalize(e);
+  }
 
   // Enciende o apaga el nonio; al encenderlo, el aumento pasa a 1.
   function alternarNonio(e) {
@@ -524,11 +534,18 @@ var Interaction = (function () {
     if (e.vernierOn) e.cursorMag = 1;
   }
 
-  // Crea el botón que enciende el nonio, el selector de su escala y el
-  // botón de marcas clásicas.
+  // Crea el botón de modo avanzado, el que enciende el nonio, el
+  // selector de su escala y el botón de marcas clásicas.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
+    botonModo = document.createElement('button');
+    botonModo.type = 'button';
+    botonModo.textContent = 'Modo avanzado';
+    botonModo.addEventListener('click', function () {
+      alternarModo();
+      Programa.actualizar();
+    });
     botonNonio = document.createElement('button');
     botonNonio.type = 'button';
     botonNonio.textContent = 'Nonio';
@@ -551,6 +568,8 @@ var Interaction = (function () {
       Programa.estado.classicTicks = !Programa.estado.classicTicks;
       Programa.actualizar();
     });
+    cont.appendChild(botonModo);
+    cont.appendChild(document.createTextNode(' '));
     cont.appendChild(botonNonio);
     cont.appendChild(etiqueta);
     cont.appendChild(document.createTextNode(' '));
@@ -561,6 +580,7 @@ var Interaction = (function () {
   // su interruptor está encendido, y en el selector las escalas de la cara
   // visible (se rehacen si cambia la cara) con la elegida.
   function sincronizarControles(e) {
+    botonModo.setAttribute('aria-pressed', e.mode === 'advanced' ? 'true' : 'false');
     botonNonio.setAttribute('aria-pressed', e.vernierOn ? 'true' : 'false');
     botonClasicas.setAttribute('aria-pressed', e.classicTicks ? 'true' : 'false');
     var ids = Scales.idsOf(e.mode, e.side);

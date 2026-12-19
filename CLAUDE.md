@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 13 hecho y hito 3 cerrado (commit «Paso 13: modo clásico; cierra el hito 3»): marcas clásicas guardadas por escala (`Render.marcas`), botón "Marcas clásicas", nonio y aumento excluyentes; pruebas 1 a 13 aprobadas en 6.2 s.
-- Lo siguiente: hito 4, paso 14 (escalas avanzadas).
-- Abierto: revisión manual de Miguel del hito 3 y a ojo de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; puentes sin ampliar sobre el cristal en los extremos.
+- Paso 14 hecho (commit «Paso 14: escalas avanzadas»): números rojos 90° − θ en S y T, botón "Modo avanzado", nombres y fórmulas fuera de los puentes; pruebas 1 a 13 aprobadas.
+- Lo siguiente: paso 15 (volteo, tecla F y botón); cierra el hito 4.
+- Abierto: revisión a ojo de Miguel del paso 14 y del hito 3, y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; a Z = 1 el 90 del final de S queda sin número, porque el par "90 0" no cabe junto a "70 20".
 
 ## Conductas verificadas
 

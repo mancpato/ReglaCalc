@@ -39,6 +39,8 @@ var Layout = (function () {
     zonaTactil: 44,
     franjaVista: 30,
     sepMarcas: 4,          // separación mínima de marcas, s (sección 2)
+    margenNumero: 4,       // espacio libre a cada lado de un número (7.4);
+                           // también separa el número rojo de S y T del negro
     iman: 3,               // el imán ajusta a menos de esta distancia (11.6)
     distMinPellizco: 40,   // mínimo de la distancia horizontal entre dedos (11.4)
     radioPuntoTomado: 3,   // círculo que marca el punto tomado del micro
@@ -73,8 +75,13 @@ var Layout = (function () {
     cuerpo: [-0.10, 1.10],
     puenteIzq: [-0.10, -0.08],
     puenteDer: [1.08, 1.10],
-    nombre: -0.075,
-    formula: 1.075,
+    // Nombre y fórmula de cada escala: centrados en la franja libre
+    // entre el puente y el extremo de la extensión larga (−0.05 y 1.05),
+    // que mide anchoRotulo; en −0.075 y 1.075 (sección 6) el puente
+    // tapaba la mitad de los rótulos largos (LL02, e^−0.1x).
+    nombre: -0.065,
+    formula: 1.065,
+    anchoRotulo: 0.03,
     recorridoCursor: [-0.06, 1.06]
   };
 

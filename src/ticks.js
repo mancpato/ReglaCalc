@@ -291,6 +291,10 @@ var Ticks = (function () {
   // por rango, de izquierda a derecha dentro de cada rango. Una marca
   // lleva número si su rango no pasa de rangoMaxNumero y su texto, más
   // el margen a cada lado, no se encima con un número ya colocado.
+  // En S y T (complementLabels) el texto es el par: el número negro
+  // centrado en la marca y, a su derecha, tras el margen, el rojo
+  // 90° − θ, que es como lo dibuja render.js; el intervalo reservado va
+  // del borde izquierdo del negro al borde derecho del rojo.
   function asignarNumeros(escala, rho, op, marcas) {
     var ancho = op.anchoTexto || anchoEstimado(op);
     var ocupados = [];                                       // [izq, der] ordenados por izq
@@ -322,15 +326,15 @@ var Ticks = (function () {
     var noventa = { n: 90, e: 0 };
     orden.forEach(function (m) {
       if (m.rango > op.rangoMaxNumero) return;
-      var w = ancho(m.texto, m.rango), comp = null;
+      var x = rho * m.u, w = ancho(m.texto, m.rango), comp = null;
+      var iz = x - w / 2, de = x + w / 2;
       if (escala.complementLabels) {
         var cd = Util.decSub(noventa, m);
         comp = texto(cd, m.rango);
-        w += op.margen + ancho(comp, m.rango);
+        de += op.margen + ancho(comp, m.rango);
       }
-      var x = rho * m.u;
-      if (libre(x - w / 2 - op.margen, x + w / 2 + op.margen)) {
-        ocupar(x - w / 2, x + w / 2);
+      if (libre(iz - op.margen, de + op.margen)) {
+        ocupar(iz, de);
         m.numero = m.texto;
         m.complemento = comp;
       }
