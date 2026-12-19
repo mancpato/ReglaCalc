@@ -11,7 +11,10 @@
 // sobre una copia con un defecto sembrado: ese es su control negativo,
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
-// En este paso: pruebas 1 a 6 (matemática de escalas).
+// Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
+// Pruebas 7 a 11: generador de marcas; reciben una variante, un objeto
+// que vacío significa la corrida normal y que en los controles
+// negativos cambia un argumento del generador o del texto.
 
 var Tests = (function () {
   'use strict';
@@ -296,6 +299,173 @@ var Tests = (function () {
       '< 1e-12');
   }
 
+  // ===============================================================
+  // Generador de marcas (pruebas 7 a 11)
+  // ===============================================================
+
+  // Las tres densidades de las pruebas 8 a 10. La clásica va en mm,
+  // con las letras de la sección 6 y el margen de 4 px a 5 px/mm.
+  var DENSIDADES = [
+    { nombre: 'clásica', rho: 250, s: 0.5, op: { altoLetra: [2.4, 1.8], margen: 0.8 } },
+    { nombre: 'ρ = 1600', rho: 1600, s: 4, op: {} },
+    { nombre: 'ρ = 160 000', rho: 160000, s: 4, op: {} }
+  ];
+
+  // Corridas de las 19 escalas en las tres densidades, sobre toda la
+  // extensión. sMult multiplica la s con la que se genera (no la del
+  // criterio); se usa en los controles negativos, que corren solo las
+  // dos densidades bajas para no triplicar el tiempo. Se guardan para
+  // no repetirlas entre las pruebas 8, 9 y 10.
+  var corridas = {};
+  function corrida(sMult) {
+    var k = String(sMult);
+    if (!corridas[k]) {
+      corridas[k] = [];
+      DENSIDADES.slice(0, sMult === 1 ? 3 : 2).forEach(function (dn) {
+        Scales.ids.forEach(function (id) {
+          var sc = Scales.get(id);
+          var g = Ticks.generate(sc, sc.extU[0], sc.extU[1], dn.rho, dn.s * sMult, dn.op);
+          corridas[k].push({ id: id, dn: dn, marcas: g.marcas });
+        });
+      });
+    }
+    return corridas[k];
+  }
+
+  // ---------------------------------------------------------------
+  // 7. Clásica: C con rho = 250 mm y s = 0.5 mm reproduce la regla
+  //    física: de 1 a 2 cada 0.01, de 2 a 4 cada 0.02, de 4 a 10 cada
+  //    0.05, con rangos 0 enteros, 1 medios, 2 décimos, 3 medios
+  //    décimos y 4 centésimos. La lista esperada se arma aquí en
+  //    centésimos enteros, sin usar el generador.
+  //    Decisión: compara valores y rangos; qué marcas llevan número
+  //    se revisa en pantalla (paso 5).
+  // ---------------------------------------------------------------
+  function listaFisica() {
+    var lista = [];
+    for (var h = 100; h <= 1000; h++) {
+      var paso = h < 200 ? 1 : (h < 400 ? 2 : 5);
+      if (h % paso !== 0) continue;
+      var rango = h % 100 === 0 ? 0 : h % 50 === 0 ? 1 : h % 10 === 0 ? 2 : h % 5 === 0 ? 3 : 4;
+      lista.push({ clave: Util.decKey(h, -2), rango: rango });
+    }
+    return lista;
+  }
+
+  function prueba7(v) {
+    var s = 0.5 * (v.sMult || 1);
+    var g = Ticks.generate(Scales.get('C'), -0.05, 1.05, 250, s, DENSIDADES[0].op);
+    var esperada = listaFisica();
+    var obtenida = g.marcas.map(function (m) { return { clave: Util.decKey(m.n, m.e), rango: m.rango }; });
+    var difs = [];
+    var n = Math.max(esperada.length, obtenida.length);
+    for (var i = 0; i < n && difs.length < 3; i++) {
+      var a = esperada[i], b = obtenida[i];
+      if (!a || !b || a.clave !== b.clave || a.rango !== b.rango) {
+        difs.push('posición ' + i + ': esperada ' + (a ? a.clave + '/' + a.rango : '—') +
+                  ', obtenida ' + (b ? b.clave + '/' + b.rango : '—'));
+      }
+    }
+    return resultado(7, 'C clásica igual a la regla física', difs.length === 0,
+      esperada.length + ' marcas con su rango',
+      difs.length === 0 ? obtenida.length + ' marcas, todas iguales' : difs.join('; '),
+      'igualdad exacta');
+  }
+
+  // ---------------------------------------------------------------
+  // 8. Separación: ninguna pareja de marcas vecinas a menos de s.
+  // 9. Cobertura: el hueco máximo entre vecinas es menor que 10·s.
+  //    Las dos miden con la s del criterio, aunque el control
+  //    negativo genere con otra.
+  // ---------------------------------------------------------------
+  function extremosDeHuecos(v) {
+    var peorMin = { r: Infinity, donde: '' }, peorMax = { r: 0, donde: '' };
+    corrida(v.sMult || 1).forEach(function (c) {
+      var m = c.marcas;
+      for (var i = 1; i < m.length; i++) {
+        var r = c.dn.rho * Math.abs(m[i].u - m[i - 1].u) / c.dn.s;
+        var donde = c.id + ', ' + c.dn.nombre + ', entre ' + Util.decToString(m[i - 1].n, m[i - 1].e) +
+                    ' y ' + Util.decToString(m[i].n, m[i].e);
+        if (r < peorMin.r) { peorMin.r = r; peorMin.donde = donde; }
+        if (r > peorMax.r) { peorMax.r = r; peorMax.donde = donde; }
+      }
+    });
+    return { min: peorMin, max: peorMax };
+  }
+
+  function prueba8(v) {
+    var h = extremosDeHuecos(v);
+    return resultado(8, 'Separación mínima', h.min.r >= 1 - 1e-12,
+      'separación >= s en 19 escalas y 3 densidades',
+      'mínima ' + fmt(h.min.r) + '·s (' + h.min.donde + ')', '>= 1·s');
+  }
+
+  function prueba9(v) {
+    var h = extremosDeHuecos(v);
+    return resultado(9, 'Cobertura', h.max.r < 10,
+      'hueco < 10·s (el prototipo dio 8.3·s)',
+      'máximo ' + fmt(h.max.r) + '·s (' + h.max.donde + ')', '< 10·s');
+  }
+
+  // ---------------------------------------------------------------
+  // 10. Texto exacto: el número de cada marca dice exactamente su
+  //     (n, e). En los rangos 0 y 1, leído de vuelta da la misma clave;
+  //     en los demás es un solo dígito, el último de n. El complemento
+  //     rojo de S y T se comprueba igual contra 90 − x.
+  // ---------------------------------------------------------------
+  function textoBien(t, d, rango) {
+    if (rango <= 1) return Util.decKey(Util.decFromString(t).n, Util.decFromString(t).e) === Util.decKey(d.n, d.e);
+    return t === String(Math.abs(Util.dec(d.n, d.e).n) % 10);
+  }
+
+  function prueba10(v) {
+    var fallas = [], revisados = 0;
+    corrida(1).forEach(function (c) {
+      var sc = Scales.get(c.id);
+      c.marcas.forEach(function (m) {
+        if (m.numero === null) return;
+        revisados++;
+        var t = v.textoDesdeFlotante ? String(sc.uToVal(m.u)) : m.numero;
+        var ok;
+        try {
+          ok = textoBien(t, m, m.rango);
+          if (ok && m.complemento !== null) ok = textoBien(m.complemento, Util.decSub({ n: 90, e: 0 }, m), m.rango);
+        } catch (err) { ok = false; }
+        if (!ok && fallas.length < 3) fallas.push(c.id + ' (' + c.dn.nombre + '): "' + t + '" para (' + m.n + ', ' + m.e + ')');
+      });
+    });
+    return resultado(10, 'Texto exacto', fallas.length === 0 && revisados > 0,
+      'cada número dice exactamente su (n, e)',
+      fallas.length === 0 ? revisados + ' números revisados, todos exactos' : fallas.join('; '),
+      'igualdad exacta');
+  }
+
+  // ---------------------------------------------------------------
+  // 11. Rango estable: en C con rho = 160 000 y s = 4, dos vistas que
+  //     se traslapan dan, en el traslape, las mismas marcas con el
+  //     mismo rango. El control negativo genera la segunda vista con
+  //     otra densidad.
+  // ---------------------------------------------------------------
+  function prueba11(v) {
+    var C = Scales.get('C');
+    var rho2 = v.rho2 || 160000;
+    var g1 = Ticks.generate(C, 0.20, 0.30, 160000, 4, { numeros: false });
+    var g2 = Ticks.generate(C, 0.25, 0.40, rho2, 4, { numeros: false });
+    function enTraslape(g) {
+      var mapa = {};
+      g.marcas.forEach(function (m) { if (m.u >= 0.25 && m.u <= 0.30) mapa[Util.decKey(m.n, m.e)] = m.rango; });
+      return mapa;
+    }
+    var a = enTraslape(g1), b = enTraslape(g2);
+    var ka = Object.keys(a), kb = Object.keys(b);
+    var difs = 0;
+    ka.forEach(function (k) { if (b[k] !== a[k]) difs++; });
+    kb.forEach(function (k) { if (!(k in a)) difs++; });
+    return resultado(11, 'Rango estable al cambiar la vista', difs === 0 && ka.length > 0,
+      'mismas marcas y mismos rangos en el traslape',
+      ka.length + ' marcas en el traslape; ' + difs + ' diferencias', '0 diferencias');
+  }
+
   // ---------------------------------------------------------------
   // Controles negativos: cada prueba corre sobre un catálogo con un
   // defecto sembrado y debe fallar.
@@ -317,15 +487,26 @@ var Tests = (function () {
     { prueba: prueba5, defecto: 'CI.uToVal multiplicada por (1 + 1e-11)',
       cat: function () { var CI = Scales.get('CI'); return catalogoCon('CI', { uToVal: function (u) { return CI.uToVal(u) * (1 + 1e-11); } }); } },
     { prueba: prueba6, defecto: 'D.uToVal multiplicada por (1 + 1e-11)',
-      cat: function () { var D = Scales.get('D'); return catalogoCon('D', { uToVal: function (u) { return D.uToVal(u) * (1 + 1e-11); } }); } }
+      cat: function () { var D = Scales.get('D'); return catalogoCon('D', { uToVal: function (u) { return D.uToVal(u) * (1 + 1e-11); } }); } },
+    { prueba: prueba7, defecto: 'C clásica generada con s = 0.4 mm',
+      cat: function () { return { sMult: 0.8 }; } },
+    { prueba: prueba8, defecto: 'marcas generadas con s/2, medidas contra s',
+      cat: function () { return { sMult: 0.5 }; } },
+    { prueba: prueba9, defecto: 'marcas generadas con 2·s, medidas contra s',
+      cat: function () { return { sMult: 2 }; } },
+    { prueba: prueba10, defecto: 'texto escrito desde el flotante uToVal(u)',
+      cat: function () { return { textoDesdeFlotante: true }; } },
+    { prueba: prueba11, defecto: 'segunda vista generada con rho = 80 000',
+      cat: function () { return { rho2: 80000 }; } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
   // todos los controles negativos fallan.
   function runAll() {
     var catalogo = { get: Scales.get };
-    var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6].map(function (f) {
-      try { return f(catalogo); }
+    var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
+                   prueba7, prueba8, prueba9, prueba10, prueba11].map(function (f, i) {
+      try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });
     var controles = CONTROLES.map(function (c) {

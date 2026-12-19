@@ -52,8 +52,8 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 1 hecho (commit «Paso 1: estructura, utilidades y escalas»): pruebas 1 a 6 y sus seis controles negativos aprobados en Node 20.
-- Lo siguiente: paso 2 (generador de marcas, `src/ticks.js`, pruebas 7 a 11).
+- Paso 2 hecho (commit «Paso 2: generador de marcas»): pruebas 1 a 11 y sus once controles negativos aprobados en Node 20.
+- Lo siguiente: paso 3 (`Util.readoutStep` y `Util.formatAt`, prueba 12, `verify.html` en el navegador; cierra el hito 1).
 - Abierto: nada.
 
 ## Conductas verificadas
