@@ -2,9 +2,9 @@
 //
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1), el teclado de la ventana (sección 11.7) y los
-// controles de #controles (botones de modo avanzado y de volteo, botón
-// y selector del nonio, sección 9, y botón de marcas clásicas, sección
-// 7.5), y cambiar el estado en
+// controles de #controles (botones de configuración, sección 11.8, de
+// modo avanzado y de volteo, botón y selector del nonio, sección 9, y
+// botón de marcas clásicas, sección 7.5), y cambiar el estado en
 // consecuencia. El nonio y el cursor con aumento se excluyen: encender
 // el nonio pone el aumento en 1 y subir el aumento con M apaga el nonio. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
@@ -538,12 +538,25 @@ var Interaction = (function () {
     if (e.vernierOn) e.cursorMag = 1;
   }
 
-  // Crea el botón de modo avanzado, el de volteo (visible solo en modo
-  // avanzado), el que enciende el nonio, el selector de su escala y el
-  // botón de marcas clásicas.
+  // Crea los botones de configuración (Exploración, Práctica y Clásica,
+  // que aplican State.configurar), el de modo avanzado, el de volteo
+  // (visible solo en modo avanzado), el que enciende el nonio, el
+  // selector de su escala y el botón de marcas clásicas.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
   function instalarControles() {
     var cont = document.getElementById('controles');
+    [['exploracion', 'Exploración'], ['practica', 'Práctica'], ['clasica', 'Clásica']].forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c[1];
+      b.addEventListener('click', function () {
+        Programa.estado = State.configurar(Programa.estado, c[0]);
+        Programa.actualizar();
+      });
+      cont.appendChild(b);
+      cont.appendChild(document.createTextNode(' '));
+    });
+    cont.appendChild(document.createTextNode('\u00a0\u00a0'));
     botonModo = document.createElement('button');
     botonModo.type = 'button';
     botonModo.textContent = 'Modo avanzado';

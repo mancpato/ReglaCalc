@@ -257,7 +257,7 @@ var Panels = (function () {
       var suma = uC > 1 ? -1 : 1;
       r.aviso = { uC: textoU(uC, rho), uOtro: textoU(uC + suma, rho), suma: suma };
     }
-    r.lineas.push('D = F · C, con F = 10^slideU = ' + (r.F === null ? '—' : r.F));
+    r.lineas.push('D = F · C, con F = 10^' + r.logF + ' = ' + (r.F === null ? '—' : r.F));
     r.lineas.push('log F = ' + r.logF);
     if (r.diezF !== null) r.lineas.push('F < 1: el índice derecho queda sobre 10F = ' + r.diezF + ' en D.');
     if (r.F2 !== null) r.lineas.push('A = F² · B, con F² = ' + r.F2);
@@ -281,13 +281,13 @@ var Panels = (function () {
     panelFactor.textContent = '';
     factor(estado, vista).lineas.forEach(function (t, i) {
       var p = document.createElement('p');
-      if (i === 0) {                         // el exponente de 10^slideU, levantado
-        var k = t.indexOf('^slideU');
+      if (i === 0) {                         // el exponente de 10^log F, levantado
+        var k = t.indexOf('^'), fin = t.indexOf(' ', k);
         p.appendChild(document.createTextNode(t.slice(0, k)));
         var sup = document.createElement('sup');
-        sup.textContent = 'slideU';
+        sup.textContent = t.slice(k + 1, fin);
         p.appendChild(sup);
-        p.appendChild(document.createTextNode(t.slice(k + 7)));
+        p.appendChild(document.createTextNode(t.slice(fin)));
       } else p.textContent = t;
       panelFactor.appendChild(p);
     });

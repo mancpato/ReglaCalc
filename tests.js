@@ -12,8 +12,8 @@
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
 // Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
-// Pruebas 7 a 13: generador de marcas, cifras de lectura y nonio;
-// reciben una
+// Pruebas 7 a 14: generador de marcas, cifras de lectura, nonio y
+// estado en la dirección; reciben una
 // variante, un objeto
 // que vacío significa la corrida normal y que en los controles
 // negativos cambia un argumento del generador o del texto.
@@ -590,6 +590,73 @@ var Tests = (function () {
   }
 
   // ---------------------------------------------------------------
+  // 14. Estado en la dirección (sección 3). Partes:
+  //     - fragmento completo: las 16 claves con valores válidos que
+  //       normalize no cambia, distintos del inicial salvo cm=1 (el
+  //       nonio encendido excluye el aumento); el estado leído es ese;
+  //     - campos ausentes: toman su valor inicial;
+  //     - valores inválidos, uno por fragmento: toman su valor inicial;
+  //     - ida y vuelta: leer, serializar y volver a leer da lo mismo;
+  //     - precisión: slideU = 0.123456789123 vuelve con error < 1e-9 y
+  //       slideU = 1e-9 no vuelve como 0;
+  //     - al voltear, vernierScaleId queda en la cara visible;
+  //     - el estado inicial (abrir sin fragmento) es Exploración.
+  //     El control negativo serializa con 6 decimales (v.decimales).
+  // ---------------------------------------------------------------
+  function prueba14(v) {
+    var fallas = [];
+    function iguales(a, b) {
+      return State.CAMPOS.every(function (c) { return a[c.nombre] === b[c.nombre]; });
+    }
+    function distintos(a, b) {
+      return State.CAMPOS.filter(function (c) { return a[c.nombre] !== b[c.nombre]; })
+        .map(function (c) { return c.clave + '=' + a[c.nombre] + ' (esperado ' + b[c.nombre] + ')'; }).join(', ');
+    }
+    function idaYVuelta(s) { return State.fromFragment(State.toFragment(s, v.decimales)); }
+    var inicial = State.initial();
+
+    var completo = '#m=advanced&f=back&s=-0.3&c=0.77815&z=250&v=0.4&cm=1&n=1&ns=LL1&g=1&k=1' +
+                   '&r=0&pf=0&pl=0&ex=2.37*4.81&th=dark';
+    var esperado = { mode: 'advanced', side: 'back', slideU: -0.3, cursorU: 0.77815, zoom: 250,
+                     viewCenterU: 0.4, cursorMag: 1, vernierOn: true, vernierScaleId: 'LL1', snapOn: true,
+                     classicTicks: true, showReadout: false, panelFactor: false, panelLogLine: false,
+                     exercise: '2.37*4.81', theme: 'dark' };
+    var leido = State.fromFragment(completo);
+    if (!iguales(leido, esperado)) fallas.push('completo: ' + distintos(leido, esperado));
+
+    var ausentes = State.fromFragment('#s=0.25&th=yellow');
+    var espA = Object.assign({}, inicial, { slideU: 0.25, theme: 'yellow' });
+    if (!iguales(ausentes, espA)) fallas.push('ausentes: ' + distintos(ausentes, espA));
+
+    ['s=2', 'z=0', 'cm=3', 'm=x', 'th=azul', 'ns=ZZ', 'ex=2*-1', 's=1e-3'].forEach(function (f) {
+      var r = State.fromFragment('#' + f);
+      if (!iguales(r, inicial)) fallas.push('inválido ' + f + ': ' + distintos(r, inicial));
+    });
+
+    [leido, ausentes, State.normalize({ slideU: -1.05, cursorU: 1.06, zoom: 10000, viewCenterU: 0.123456789 })]
+      .forEach(function (s, i) {
+        var r = idaYVuelta(s);
+        if (!iguales(r, s)) fallas.push('ida y vuelta ' + (i + 1) + ': ' + distintos(r, s));
+      });
+
+    var p1 = idaYVuelta(State.normalize({ slideU: 0.123456789123 })).slideU;
+    var p2 = idaYVuelta(State.normalize({ slideU: 1e-9 })).slideU;
+    if (!(Math.abs(p1 - 0.123456789123) < 1e-9)) fallas.push('precisión: 0.123456789123 volvió como ' + p1);
+    if (p2 === 0) fallas.push('precisión: 1e-9 volvió como 0');
+
+    var volteado = State.voltear(leido);
+    if (Scales.idsOf(volteado.mode, volteado.side).indexOf(volteado.vernierScaleId) < 0) {
+      fallas.push('volteo: ' + volteado.vernierScaleId + ' no está en la cara ' + volteado.side);
+    }
+    if (!iguales(State.configurar(inicial, 'exploracion'), inicial)) fallas.push('el estado inicial no es Exploración');
+
+    return resultado(14, 'Estado en la dirección', fallas.length === 0,
+      'completo, ausentes, 8 inválidos, 3 idas y vueltas, precisión 1e-9, volteo y Exploración correctos',
+      fallas.length === 0 ? 'todo correcto; 0.123456789123 volvió como ' + p1 + ', 1e-9 como ' + p2 : fallas.join('; '),
+      'igualdad exacta; precisión < 1e-9');
+  }
+
+  // ---------------------------------------------------------------
   // Controles negativos: cada prueba corre sobre un catálogo con un
   // defecto sembrado y debe fallar.
   // ---------------------------------------------------------------
@@ -624,7 +691,9 @@ var Tests = (function () {
     { prueba: prueba12, defecto: 'lectura con rho = 16 000 en lugar de 1600',
       cat: function () { return { rhoMult: 10 }; } },
     { prueba: prueba13, defecto: 'nonio con n = 9, comparado con round(f·10)',
-      cat: function () { return { nNonio: 9 }; } }
+      cat: function () { return { nNonio: 9 }; } },
+    { prueba: prueba14, defecto: 'toFragment con 6 decimales',
+      cat: function () { return { decimales: 6 }; } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
@@ -632,7 +701,7 @@ var Tests = (function () {
   function runAll() {
     var catalogo = { get: Scales.get };
     var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
-                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13].map(function (f, i) {
+                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13, prueba14].map(function (f, i) {
       try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });

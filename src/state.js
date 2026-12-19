@@ -110,33 +110,68 @@ var State = (function () {
     return normalize(crudo);
   }
 
+  // Decimales de los números en el fragmento: con 9, un enlace reabre
+  // la regla a menos de 0.02 px a zoom 10 000 (con 6 eran hasta 7 px).
+  var DECIMALES = 9;
+
+  // Texto de un número con a lo más dec decimales, sin ceros finales y
+  // nunca en notación exponencial (String(1e-7) da "1e-7", que la
+  // lectura rechaza). toFixed no usa exponente para |x| < 1e21.
+  function textoNumero(x, dec) {
+    var t = x.toFixed(dec);
+    if (t.indexOf('.') >= 0) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    return t === '-0' ? '0' : t;
+  }
+
   // Escribe en el fragmento solo los campos que difieren de su valor
-  // inicial, en el orden de la tabla. Los números van con hasta 6
-  // decimales, lo que basta para reproducir la posición en pantalla.
-  function toFragment(s) {
+  // inicial, en el orden de la tabla. Los números van con DECIMALES
+  // decimales; decimales, opcional, cambia ese número (lo usa el control
+  // negativo de la prueba 14).
+  function toFragment(s, decimales) {
+    var dec = decimales === undefined ? DECIMALES : decimales;
     var partes = [];
     CAMPOS.forEach(function (c) {
       var v = s[c.nombre];
       if (v === c.inicial) return;
       var t;
       if (typeof v === 'boolean') t = v ? '1' : '0';
-      else if (typeof v === 'number') t = String(Number(v.toFixed(6)));
+      else if (typeof v === 'number') t = textoNumero(v, dec);
       else t = encodeURIComponent(v);
       partes.push(c.clave + '=' + t);
     });
     return partes.length ? '#' + partes.join('&') : '';
   }
 
+  // Configuraciones de uso (sección 11.8): fijan interruptores
+  // existentes y no agregan estado. Exploración coincide con el estado
+  // inicial, que es el que se aplica al abrir sin fragmento.
+  var CONFIGURACIONES = {
+    exploracion: { showReadout: true, panelFactor: true, panelLogLine: true, classicTicks: false },
+    practica: { showReadout: false, panelFactor: false, panelLogLine: true, classicTicks: false },
+    clasica: { showReadout: false, panelFactor: false, panelLogLine: false, classicTicks: true,
+               cursorMag: 1, vernierOn: false }
+  };
+
+  // Aplica una configuración y pasa por normalize. Devuelve un estado nuevo.
+  function configurar(s, nombre) {
+    var c = CONFIGURACIONES[nombre];
+    if (!c) throw new Error('State.configurar: configuración desconocida: ' + nombre);
+    return normalize(Object.assign({}, s, c));
+  }
+
   // Escritura diferida: a lo más una cada 300 ms, con el último estado.
   // history.replaceState puede fallar en file:// en algunos navegadores;
-  // entonces se usa location.replace con el fragmento.
-  var pendiente = null, temporizador = null;
+  // entonces se usa location.replace con el fragmento. ultimo guarda el
+  // último fragmento escrito, para que la página ignore el hashchange
+  // que provoca ella misma (location.replace lo dispara; replaceState no).
+  var pendiente = null, temporizador = null, ultimo = null;
   function scheduleWrite(s) {
     pendiente = s;
     if (temporizador !== null) return;
     temporizador = setTimeout(function () {
       temporizador = null;
       var frag = toFragment(pendiente);
+      ultimo = frag;
       var base = window.location.href.split('#')[0];
       try {
         window.history.replaceState(null, '', base + frag);
@@ -151,6 +186,12 @@ var State = (function () {
     initial: initial,
     normalize: normalize,
     voltear: voltear,
+    CONFIGURACIONES: CONFIGURACIONES,
+    configurar: configurar,
+    // ¿Es fragmento (location.hash) el último que escribió la página?
+    esPropio: function (fragmento) {
+      return ultimo !== null && String(fragmento || '').replace(/^#/, '') === ultimo.replace(/^#/, '');
+    },
     fromFragment: fromFragment,
     toFragment: toFragment,
     scheduleWrite: scheduleWrite

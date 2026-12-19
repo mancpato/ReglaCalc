@@ -53,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 16 hecho (commit «Paso 16: panel de factor y recta de logaritmos»): panel de factor con aviso de C fuera de la escala (`Panels.factor`), recta de logaritmos calculada sin p5 (`Panels.recta`) y dibujada en la capa 8 (`Render.rectaLog`); pruebas 1 a 13 aprobadas.
-- Lo siguiente: paso 17 (estado en la dirección, prueba 14 y configuraciones Exploración, Práctica y Clásica).
-- Abierto: revisión a ojo de Miguel del paso 16, de los hitos 3 y 4 y de los pasos 4 a 9; pellizco en un teléfono; medición del hito 2 en la PC y en Firefox.
+- Paso 17 hecho (commit «Paso 17: estado en la dirección, prueba 14 y configuraciones»): fragmento con 9 decimales, hashchange, botones Exploración, Práctica y Clásica (`State.configurar`), F con su exponente; pruebas 1 a 14 aprobadas.
+- Lo siguiente: paso 18 (ejercicio con análisis de error, sección 12.4).
+- Abierto: revisión a ojo de Miguel de los pasos 16 y 17 (enlace abierto en otra pestaña), de los hitos 3 y 4 y de los pasos 4 a 9; pellizco en un teléfono; medición del hito 2 en la PC y en Firefox.
 
 ## Conductas verificadas
 

@@ -61,7 +61,17 @@ function setup() {
   c.parent('regla');
   c.elt.setAttribute('tabindex', '0');
   Interaction.instalar(c.elt);
+  window.addEventListener('hashchange', alCambiarFragmento);
   noLoop();
+}
+
+// Si el fragmento cambia con la página abierta (el usuario lo edita o
+// pega otro enlace en la misma pestaña), se lee y se aplica; el que
+// escribió la propia página se ignora.
+function alCambiarFragmento() {
+  if (State.esPropio(window.location.hash)) return;
+  Programa.estado = State.fromFragment(window.location.hash);
+  Programa.actualizar();
 }
 
 function windowResized() {

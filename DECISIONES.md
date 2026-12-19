@@ -54,3 +54,6 @@
 - D52. El aviso de C fuera de la escala va en el panel HTML de factor, no en la franja de 60 px.
 - D53. Con F < 1, las cifras del panel se toman de D en slideU + 1, y F lleva un decimal más; F² lleva las cifras de A en esa u y, con F < 1, dos decimales más. El panel y la recta usan rho, no rho_ef, porque no se leen en la línea del cursor.
 - D54. Los rótulos de la recta usan las cifras de L, la escala lineal en u; fuera de [0, 1] se evalúa L en la u acotada, porque sus cifras no dependen de u.
+- D55. El fragmento guarda los números con 9 decimales, sin ceros finales y sin notación exponencial, para que un enlace reabra la regla a menos de 0.02 px a zoom 10 000. Reemplaza los 6 decimales de D12.
+- D56. La página atiende `hashchange` e ignora el fragmento que ella misma escribió (`State.esPropio`).
+- D57. El panel de factor muestra el exponente con su valor ("F = 10^0.022 = 1.05"), no con el identificador `slideU`.
