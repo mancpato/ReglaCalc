@@ -9,3 +9,4 @@ html, body { margin: 0; padding: 0; background: #D9D4C7; font-family: system-ui,
 #paneles table.lectura td { padding: 0.1rem 0.8rem 0.1rem 0; }
 #paneles table.lectura td.nombre { font-weight: bold; min-width: 3rem; }
 #paneles p.medicion { font-size: 0.9rem; color: #374151; }
+#controles button[aria-pressed="true"] { background: #2563EB; color: #FFFFFF; border-color: #1D4ED8; }

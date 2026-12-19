@@ -1,8 +1,9 @@
-// interaction.js — Ratón, dedo, pluma, rueda y teclado.
+// interaction.js — Ratón, dedo, pluma, rueda, teclado y controles.
 //
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
-// (sección 11.1) y el teclado de la ventana (sección 11.7), y cambiar el
-// estado en consecuencia. Con un solo puntero, decide qué objeto toma el
+// (sección 11.1), el teclado de la ventana (sección 11.7) y los
+// controles de #controles (botón y selector del nonio, sección 9), y
+// cambiar el estado en consecuencia. Con un solo puntero, decide qué objeto toma el
 // puntero al presionar (sección 11.2): la perilla de micro del cursor, el
 // cristal, las perillas de micro de la reglilla, la reglilla, la franja
 // de vista general o, con Z > 1, la vista misma. Todo cambio termina en
@@ -36,7 +37,7 @@
 // toca el DOM, para poder probarse en Node.js; los manejadores de
 // eventos lo llaman con Programa.estado y Programa.vista.
 //
-// Llegan en pasos posteriores: las teclas N y F.
+// Llega en un paso posterior: la tecla F.
 
 var Interaction = (function () {
   'use strict';
@@ -474,7 +475,7 @@ var Interaction = (function () {
     indiceUltimo = { cual: cual, centro: e.viewCenterU, slideU: e.slideU };
   }
 
-  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, G y R. Se
+  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, M, N, G y R. Se
   // ignora con el foco en un campo de texto o con Ctrl, Alt o Meta, para
   // no tapar los atajos del navegador.
   function alTeclado(ev) {
@@ -494,6 +495,7 @@ var Interaction = (function () {
       case 'j': case 'J': e.viewCenterU = e.cursorU; break;
       case 'i': case 'I': ev.preventDefault(); irAIndice(); return;
       case 'm': case 'M': e.cursorMag = AUMENTOS[(AUMENTOS.indexOf(e.cursorMag) + 1) % AUMENTOS.length]; break;
+      case 'n': case 'N': e.vernierOn = !e.vernierOn; break;
       case 'g': case 'G': e.snapOn = !e.snapOn; break;
       case 'r': case 'R':
         e.slideU = 0; e.cursorU = 0; e.zoom = 1; e.viewCenterU = 0.5;
@@ -504,8 +506,57 @@ var Interaction = (function () {
     Programa.actualizar();
   }
 
+  // ---------------------------------------------------------------
+  // Controles del nonio en #controles (sección 9)
+  // ---------------------------------------------------------------
+
+  var botonNonio = null, selectorNonio = null, idsSelector = '';
+
+  // Crea el botón que enciende el nonio y el selector de su escala.
+  // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
+  function instalarControles() {
+    var cont = document.getElementById('controles');
+    botonNonio = document.createElement('button');
+    botonNonio.type = 'button';
+    botonNonio.textContent = 'Nonio';
+    botonNonio.addEventListener('click', function () {
+      Programa.estado.vernierOn = !Programa.estado.vernierOn;
+      Programa.actualizar();
+    });
+    var etiqueta = document.createElement('label');
+    etiqueta.textContent = ' Escala del nonio ';
+    selectorNonio = document.createElement('select');
+    selectorNonio.addEventListener('change', function () {
+      Programa.estado.vernierScaleId = selectorNonio.value;
+      Programa.actualizar();
+    });
+    etiqueta.appendChild(selectorNonio);
+    cont.appendChild(botonNonio);
+    cont.appendChild(etiqueta);
+  }
+
+  // Pone los controles de acuerdo con el estado: el botón marcado si el
+  // nonio está encendido, y en el selector las escalas de la cara
+  // visible (se rehacen si cambia la cara) con la elegida.
+  function sincronizarControles(e) {
+    botonNonio.setAttribute('aria-pressed', e.vernierOn ? 'true' : 'false');
+    var ids = Scales.idsOf(e.mode, e.side);
+    if (ids.join(',') !== idsSelector) {
+      selectorNonio.innerHTML = '';
+      ids.forEach(function (id) {
+        var o = document.createElement('option');
+        o.value = id;
+        o.textContent = Scales.get(id).label;
+        selectorNonio.appendChild(o);
+      });
+      idsSelector = ids.join(',');
+    }
+    selectorNonio.value = e.vernierScaleId;
+  }
+
   function instalar(canvas) {
     control = nuevoControl();
+    instalarControles();
     canvas.addEventListener('pointerdown', alPresionar);
     canvas.addEventListener('pointermove', alMover);
     canvas.addEventListener('pointerup', alSoltar);
@@ -517,6 +568,7 @@ var Interaction = (function () {
 
   return {
     instalar: instalar,
+    sincronizarControles: sincronizarControles,
     puntoTomado: puntoTomado,
     // Cálculo sin DOM, expuesto para las comprobaciones en Node.js.
     iniciar: iniciar,

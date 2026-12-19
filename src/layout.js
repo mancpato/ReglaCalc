@@ -105,16 +105,29 @@ var Layout = (function () {
   // cuerpo. Estator superior: margen y luego sus escalas; rendija;
   // reglilla; rendija; estator inferior: sus escalas y luego el margen.
   // Así el alto da 48 mm en modo básico y 66 mm en el avanzado.
-  function vertical(mode, side) {
+  // Con idNonio (la escala del nonio encendido, o null), el carril del
+  // nonio (4 mm, sección 6) se inserta junto al borde de anclaje de esa
+  // escala, dentro de su región, y la regla crece 4 mm. carril da sus
+  // y0 e y1 y borde, la y del borde de anclaje que comparte con la escala.
+  function vertical(mode, side, idNonio) {
     var cat = Scales.catalog(mode, side);
     var f = MM.franjaEscala, y = 0;
-    var franjas = [];
+    var franjas = [], carril = null;
     function region(ids, nombre, margenArriba, margenAbajo) {
       var y0 = y;
       y += margenArriba;
       ids.forEach(function (id) {
-        franjas.push({ id: id, region: nombre, y0: y, y1: y + f, anchor: Scales.get(id).anchor });
+        var anchor = Scales.get(id).anchor;
+        if (id === idNonio && anchor !== 'bottom') {
+          carril = { id: id, y0: y, y1: y + MM.carrilNonio, borde: y + MM.carrilNonio };
+          y += MM.carrilNonio;
+        }
+        franjas.push({ id: id, region: nombre, y0: y, y1: y + f, anchor: anchor });
         y += f;
+        if (id === idNonio && anchor === 'bottom') {
+          carril = { id: id, y0: y, y1: y + MM.carrilNonio, borde: y };
+          y += MM.carrilNonio;
+        }
       });
       y += margenAbajo;
       return [y0, y];
@@ -129,7 +142,8 @@ var Layout = (function () {
       upperStator: superior,
       slide: reglilla,
       lowerStator: inferior,
-      franjas: franjas
+      franjas: franjas,
+      carril: carril
     };
   }
 

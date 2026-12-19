@@ -12,7 +12,8 @@
 // y debe fallar. Si no falla, la prueba no distingue nada.
 //
 // Pruebas 1 a 6: matemática de escalas; reciben un catálogo.
-// Pruebas 7 a 12: generador de marcas y cifras de lectura; reciben una
+// Pruebas 7 a 13: generador de marcas, cifras de lectura y nonio;
+// reciben una
 // variante, un objeto
 // que vacío significa la corrida normal y que en los controles
 // negativos cambia un argumento del generador o del texto.
@@ -495,6 +496,89 @@ var Tests = (function () {
   }
 
   // ---------------------------------------------------------------
+  // 13. Nonio (sección 9). En C, S y LL3, 1000 u al azar (con semilla)
+  //     en [0.02, 0.98] por escala; marcas de Ticks.generate con
+  //     rho = 16 000 y s = 4 en u ± 0.05; Nonio.calcular con
+  //     rhoEf = 16 000. Se excluyen los casos no disponibles y los de
+  //     f·n a menos de 0.1 de un medio entero: ahí la coincidencia se
+  //     decide en el último píxel y la curvatura logarítmica puede
+  //     escoger la marca vecina.
+  //     La marca que coincide se mide en u, por una ruta distinta de la
+  //     del nonio: la k cuya marca del nonio queda más cerca de la marca
+  //     de la escala x_m + k·δ (directo) o x_m − k·δ (inverso), con su u
+  //     de valToUExact. Debe ser round(f·n), con f = (x_c − x_m)/δ, en
+  //     todos los casos, y debe haber casos de los dos sentidos.
+  //     Además, sentido inverso en C clásica (rho = 250, s = 0.5) en
+  //     1.97 y 1.99 con rhoEf = 2500, y en S en 89.9° con
+  //     rho = rhoEf = 160 000 (a densidad menor no hay marcas ahí). La
+  //     C clásica se genera en toda su extensión, como se ve en modo
+  //     clásico: su nonio abarca 10·δ = 0.5 en valor (unos 0.15 en u) y
+  //     la ventana u ± 0.05 dejaría fuera las marcas del sentido inverso.
+  //     El control negativo calcula el nonio con n = 9 y lo compara con
+  //     round(f·10).
+  // ---------------------------------------------------------------
+  var N_NONIO = 10;
+
+  // k de la marca del nonio que queda más cerca de su marca de la escala.
+  function marcaQueCoincide(sc, r) {
+    var mejor = null, dist = Infinity;
+    r.marcas.forEach(function (m) {
+      if (isNaN(m.u)) return;
+      var x = Util.decAdd(r.xm, Util.decMulInt(r.paso, r.sentido === 'directo' ? m.k : -m.k));
+      var d = Math.abs(m.u - sc.valToUExact(x.n, x.e));
+      if (d < dist) { dist = d; mejor = m.k; }
+    });
+    return mejor;
+  }
+
+  function prueba13(v) {
+    var opNonio = v.nNonio ? { n: v.nNonio } : {};
+    var fallas = [], resumen = [], sentidos = { directo: 0, inverso: 0 };
+    ['C', 'S', 'LL3'].forEach(function (id, i) {
+      var sc = Scales.get(id), rnd = azar(1300 + i);
+      var casos = 0, bien = 0, ejemplo = '';
+      for (var t = 0; t < 1000; t++) {
+        var u = 0.02 + 0.96 * rnd();
+        var gen = Ticks.generate(sc, u - 0.05, u + 0.05, 16000, 4, { numeros: false });
+        var r = Nonio.calcular(sc, gen, u, 16000, opNonio);
+        if (!r.disponible) continue;
+        var df = Util.decToNumber(r.paso.n, r.paso.e);
+        var f = (sc.uToVal(u) - Util.decToNumber(r.xm.n, r.xm.e)) / df;
+        var fn = f * N_NONIO;
+        if (Math.abs(fn - Math.floor(fn) - 0.5) < 0.1) continue;
+        casos++;
+        sentidos[r.sentido]++;
+        var k = marcaQueCoincide(sc, r);
+        if (k === Math.round(fn)) bien++;
+        else if (!ejemplo) ejemplo = 'u = ' + fmt(u) + ': k = ' + k + ', round(f·n) = ' + Math.round(fn);
+      }
+      resumen.push(id + ': ' + bien + ' de ' + casos);
+      if (casos === 0 || bien !== casos) fallas.push(id + ' ' + bien + ' de ' + casos + (ejemplo ? ' (' + ejemplo + ')' : ''));
+    });
+    if (sentidos.directo === 0 || sentidos.inverso === 0) fallas.push('faltan casos de un sentido');
+
+    function sentidoEn(nombre, sc, x, rho, s, opGen, rhoEf, completa) {
+      var u = sc.valToU(x);
+      var gen = completa ? Ticks.generate(sc, sc.extU[0], sc.extU[1], rho, s, opGen)
+                         : Ticks.generate(sc, u - 0.05, u + 0.05, rho, s, opGen);
+      var r = Nonio.calcular(sc, gen, u, rhoEf, opNonio);
+      var obtenido = r.disponible ? r.sentido : 'no disponible';
+      resumen.push(nombre + ': ' + obtenido);
+      if (obtenido !== 'inverso') fallas.push(nombre + ': ' + obtenido);
+    }
+    var C = Scales.get('C'), S = Scales.get('S');
+    sentidoEn('C clásica en 1.97', C, 1.97, 250, 0.5, DENSIDADES[0].op, 2500, true);
+    sentidoEn('C clásica en 1.99', C, 1.99, 250, 0.5, DENSIDADES[0].op, 2500, true);
+    sentidoEn('S en 89.9°', S, 89.9, 160000, 4, { numeros: false }, 160000, false);
+
+    return resultado(13, 'Nonio', fallas.length === 0,
+      'k = round(f·n) en todos los casos de C, S y LL3, con los dos sentidos; inverso en C clásica (1.97, 1.99) y en S (89.9°)',
+      resumen.join('; ') + '; directos ' + sentidos.directo + ', inversos ' + sentidos.inverso +
+        (fallas.length ? '. Fallas: ' + fallas.join('; ') : ''),
+      'igualdad exacta; se excluye f·n a menos de 0.1 de un medio entero');
+  }
+
+  // ---------------------------------------------------------------
   // Controles negativos: cada prueba corre sobre un catálogo con un
   // defecto sembrado y debe fallar.
   // ---------------------------------------------------------------
@@ -527,7 +611,9 @@ var Tests = (function () {
     { prueba: prueba11, defecto: 'segunda vista generada con rho = 80 000',
       cat: function () { return { rho2: 80000 }; } },
     { prueba: prueba12, defecto: 'lectura con rho = 16 000 en lugar de 1600',
-      cat: function () { return { rhoMult: 10 }; } }
+      cat: function () { return { rhoMult: 10 }; } },
+    { prueba: prueba13, defecto: 'nonio con n = 9, comparado con round(f·10)',
+      cat: function () { return { nNonio: 9 }; } }
   ];
 
   // Corre todo. aprobado es verdadero si todas las pruebas pasan y
@@ -535,7 +621,7 @@ var Tests = (function () {
   function runAll() {
     var catalogo = { get: Scales.get };
     var pruebas = [prueba1, prueba2, prueba3, prueba4, prueba5, prueba6,
-                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12].map(function (f, i) {
+                   prueba7, prueba8, prueba9, prueba10, prueba11, prueba12, prueba13].map(function (f, i) {
       try { return f(i < 6 ? catalogo : {}); }
       catch (err) { return resultado('?', f.name, false, 'sin excepción', 'excepción: ' + err.message, '—'); }
     });

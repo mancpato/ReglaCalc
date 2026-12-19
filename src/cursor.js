@@ -10,13 +10,17 @@
 //     rho · Z_c, centradas en la línea del cursor y recortadas al
 //     rectángulo del cristal, sobre un fondo propio que tapa las marcas
 //     normales;
+//   - capa 5 (nonio, sección 9): con el nonio encendido, sus n + 1
+//     marcas en el carril de 4 mm junto al borde de anclaje de la escala
+//     elegida, o el mensaje de no disponible. Nonio.calcular decide paso,
+//     sentido y posiciones; aquí solo se dibuja;
 //   - capa 7 (marco): barras de 3 mm arriba y abajo del cuerpo, con su
 //     sombra, la pestaña de la perilla de micro, el rótulo del aumento,
 //     los bordes del cristal (1 px claro junto a 1 px oscuro) y la línea
 //     del cursor.
 // La línea se alinea a la malla de píxeles físicos (sección 8.4).
 // También marca el punto tomado durante un micro (sección 11.3).
-// El nonio (sección 9) llega en el paso 12.
+
 
 var Cursor = (function () {
   'use strict';
@@ -62,18 +66,9 @@ var Cursor = (function () {
   // luego cuerpo y reglilla en la vista ampliada, y encima el tinte.
   function ampliado(ctx) {
     if (ctx.e.cursorMag <= 1) return;
-    var c = geometria(ctx), v = ctx.v;
-    var va = {};
-    Object.keys(v).forEach(function (k) { va[k] = v[k]; });
-    va.rho = v.rhoEf;
-    va.cx = c.x;
-    va.centroU = ctx.e.cursorU;
-    var ca = Render.contexto(ctx.e, va, ctx.g, ctx.tm, ctx.y0, [c.izq, c.der]);
-
-    drawingContext.save();
-    drawingContext.beginPath();
-    drawingContext.rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
-    drawingContext.clip();
+    var c = geometria(ctx);
+    var ca = Render.contexto(ctx.e, vistaAmpliada(ctx, c), ctx.g, ctx.tm, ctx.y0, [c.izq, c.der]);
+    recortarAlCristal(c);
     noStroke();
     fill(ctx.tm.fondo);
     rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
@@ -81,6 +76,76 @@ var Cursor = (function () {
     tinte(ctx);
     Render.escalas(ca);
     drawingContext.restore();
+  }
+
+  // Vista del contenido ampliado: la de ctx con densidad rhoEf, centrada
+  // en cursorU y con ese u en la x de la línea del cursor (c.x).
+  function vistaAmpliada(ctx, c) {
+    var va = {};
+    Object.keys(ctx.v).forEach(function (k) { va[k] = ctx.v[k]; });
+    va.rho = ctx.v.rhoEf;
+    va.cx = c.x;
+    va.centroU = ctx.e.cursorU;
+    return va;
+  }
+
+  // Recorta el dibujo que sigue al rectángulo del cristal; lo deshace
+  // drawingContext.restore().
+  function recortarAlCristal(c) {
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(c.izq, c.y0, c.der - c.izq, c.y1 - c.y0);
+    drawingContext.clip();
+  }
+
+  // Capa 5: nonio (sección 9). Las marcas que recibe Nonio.calcular son
+  // las de la escala dibujada: Ticks.generate con la densidad y la
+  // separación de Render. Sin aumento, con rho sobre el ancho visible;
+  // con aumento, con rhoEf y la conversión del cristal, sobre el ancho
+  // del canvas en esa conversión (un intervalo mayor que el cristal da
+  // las mismas marcas donde se traslapan, porque los bloques dependen
+  // del dominio y no de la ventana), y el dibujo se recorta al cristal.
+  // Las marcas van de lado a lado del carril y llegan al borde de
+  // anclaje de la escala. Si el nonio no está disponible, el carril
+  // muestra el motivo junto a la línea del cursor.
+  function nonio(ctx) {
+    var e = ctx.e, car = ctx.g.carril;
+    if (!e.vernierOn || car === null) return;
+    var sc = Scales.get(car.id);
+    var enReglilla = ctx.g.franjas.some(function (f) { return f.id === car.id && f.region === 'slide'; });
+    var desp = enReglilla ? e.slideU : 0;
+    var c = geometria(ctx), aumento = e.cursorMag > 1;
+    var v = aumento ? vistaAmpliada(ctx, c) : ctx.v;
+
+    var vis = View.visibleU(v);
+    var u0 = Math.max(vis[0] - desp, sc.extU[0]), u1 = Math.min(vis[1] - desp, sc.extU[1]);
+    var gen = u1 > u0 ? Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, { numeros: false })
+                      : { marcas: [], bloques: [] };
+    var r = Nonio.calcular(sc, gen, e.cursorU - desp, ctx.v.rhoEf);
+
+    var py = ctx.v.py;
+    var ya = ctx.y0 + car.y0 * py, yb = ctx.y0 + car.y1 * py, yBorde = ctx.y0 + car.borde * py;
+    var yOpuesto = yBorde === ya ? yb : ya;
+    if (!r.disponible) {
+      var alto = Math.max(Layout.PX.letraMin, 0.7 * (yb - ya));
+      textFont('sans-serif');
+      textSize(alto);
+      var medio = textWidth(r.motivo) / 2 + 4;
+      noStroke();
+      fill(ctx.tm.lineaCursor);
+      textAlign(CENTER, CENTER);
+      text(r.motivo, Math.min(width - medio, Math.max(medio, c.x)), (ya + yb) / 2);
+      return;
+    }
+    if (aumento) recortarAlCristal(c);
+    stroke(ctx.tm.lineaCursor);
+    strokeWeight(1);
+    r.marcas.forEach(function (m) {
+      if (isNaN(m.u)) return;            // marca del sentido inverso fuera del dominio
+      var x = View.uToX(v, m.u + desp);
+      line(x, yOpuesto, x, yBorde);
+    });
+    if (aumento) drawingContext.restore();
   }
 
   // x de la línea alineada a píxeles físicos y su grosor en px CSS.
@@ -155,6 +220,6 @@ var Cursor = (function () {
     circle(View.uToX(ctx.v, pt.u), pt.y, 2 * r);
   }
 
-  return { geometria: geometria, tinte: tinte, ampliado: ampliado, marco: marco, lineaAlineada: lineaAlineada,
+  return { geometria: geometria, tinte: tinte, ampliado: ampliado, nonio: nonio, marco: marco, lineaAlineada: lineaAlineada,
            puntoTomado: puntoTomado };
 })();

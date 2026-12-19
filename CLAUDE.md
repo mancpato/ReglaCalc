@@ -24,7 +24,8 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
   Node.js lo vea.
 - Prohibidos `loadFont`, `loadJSON`, `loadStrings` y `loadImage`:
   fallan en `file://`.
-- `util.js`, `scales.js`, `ticks.js` y `state.js` no usan p5 ni el DOM.
+- `util.js`, `scales.js`, `ticks.js`, `nonio.js` y `state.js` no usan p5
+  ni el DOM.
 
 ## Pruebas
 
@@ -52,9 +53,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 11 hecho (commit «Paso 11: cursor con aumento»): tecla M (1, 2, 4, 10), contenido ampliado del cristal recortado con rho · Z_c (`View.compute` da `rhoEf`), rótulo del aumento, micro del cursor con ganancia 1/Z_c; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 12 (nonio).
-- Abierto: revisión de Miguel del aumento a ojo, del pellizco en un teléfono (`python3 -m http.server`) y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; a zoom bajo, con el cristal en un extremo, los puentes laterales (capa 6) se dibujan sin ampliar encima del contenido ampliado.
+- Paso 12 hecho (commit «Paso 12: nonio»): `src/nonio.js` de Claude web sin cambios, prueba 13 (C 803/803, S 802/802, LL3 797/797), carril de 4 mm, tecla N, botón y selector en #controles; pruebas 1 a 13 aprobadas.
+- Lo siguiente: paso 13 (modo clásico y cierre del hito 3).
+- Abierto: revisión de Miguel del nonio, del aumento, del pellizco en un teléfono y de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox; puentes sin ampliar sobre el cristal en los extremos; con aumento el nonio (al menos 200 px) casi no cabe en el cristal (40 mm, unos 200 px a 1500 px de ancho) y se ve cortado; la suite tarda unos 21 s (5.8 s antes de la prueba 13).
 
 ## Conductas verificadas
 

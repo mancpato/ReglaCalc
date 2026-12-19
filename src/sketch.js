@@ -4,8 +4,8 @@
 // calcular la vista y dibujar cada cuadro en el orden de capas de la
 // sección 8.3. El dibujo se hace solo cuando algo cambia (noLoop y
 // redraw, sección 8.1). Interaction cambia el estado (arrastre, rueda,
-// franja de vista general y teclado) y llama Programa.actualizar, que
-// acota la vista y escribe la dirección. Si la dirección lleva ?medir, cada cuadro mide
+// franja de vista general, teclado y los controles de #controles) y
+// llama Programa.actualizar, que acota la vista y escribe la dirección. Si la dirección lleva ?medir, cada cuadro mide
 // su tiempo de dibujo y Panels muestra la mediana y el máximo de los
 // últimos 120 (criterio del hito 2: menos de 8 ms).
 //
@@ -22,10 +22,12 @@ var Programa = {
   medir: /[?&]medir\b/.test(window.location.search),
   tiempos: [],      // tiempos de dibujo en ms, si medir
 
-  // Después de cambiar el estado: acota la vista, redibuja y programa
-  // la escritura de la dirección.
+  // Después de cambiar el estado: acota la vista, cambia el tamaño del
+  // canvas si cambió su alto (el carril del nonio suma 4 mm), redibuja
+  // y programa la escritura de la dirección.
   actualizar: function () {
-    recalcular();
+    var t = recalcular();
+    if (t.ancho !== width || t.alto !== height) resizeCanvas(t.ancho, t.alto, true);
     redraw();
     State.scheduleWrite(Programa.estado);
   }
@@ -43,7 +45,7 @@ function recalcular() {
   var ancho = anchoDisponible();
   e.viewCenterU = View.clampCenter(e, ancho);
   Programa.vista = View.compute(e, ancho);
-  Programa.geo = Layout.vertical(e.mode, e.side);
+  Programa.geo = Layout.vertical(e.mode, e.side, e.vernierOn ? e.vernierScaleId : null);
   var py = Programa.vista.py;
   Programa.y0 = Layout.PX.franjaVista + Math.ceil((MM.perillaCursor[1] + MM.barraMarco) * py);
   var alto = Programa.y0 + Math.ceil((Programa.geo.alto + MM.barraMarco) * py) + 2 +
@@ -76,11 +78,13 @@ function draw() {
   Cursor.tinte(ctx);        // capa 2
   Render.escalas(ctx);      // capa 3
   Cursor.ampliado(ctx);     // capa 4
+  Cursor.nonio(ctx);        // capa 5
   Render.puentes(ctx);      // capa 6
   Cursor.marco(ctx);        // capa 7
   Cursor.puntoTomado(ctx, Interaction.puntoTomado());
   Render.vistaGeneral(ctx); // capa 8
   Panels.actualizar(Programa.estado, Programa.vista, tm);
+  Interaction.sincronizarControles(Programa.estado);
   if (Programa.medir) {
     Programa.tiempos.push(performance.now() - t0);
     if (Programa.tiempos.length > 120) Programa.tiempos.shift();

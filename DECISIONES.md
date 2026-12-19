@@ -35,3 +35,9 @@
 - D33. Tras un pellizco, mientras quede un dedo presionado tampoco responde un dedo nuevo; todo vuelve a responder cuando se levantan todos (lectura estricta de "el dedo que queda no hace nada hasta levantarse", sección 11.4). El mínimo de 40 px de D₀ se aplica también a D durante el gesto, para que dos dedos casi alineados en vertical no den un salto de zoom.
 - D34. El contenido ampliado del cristal se dibuja sobre un fondo propio (el del cuerpo o la reglilla con el tinte del tema), que tapa las marcas normales bajo el cristal.
 - D35. El rótulo del aumento va en la barra superior del marco, del lado izquierdo de la pestaña de la perilla.
+- D36. El cálculo del nonio vive en `src/nonio.js` (objeto `Nonio`), sin p5, para la prueba 13; `cursor.js` solo lo dibuja. La sección 4 no lista este archivo.
+- D37. La prueba 13 excluye los f con f·n a menos de 0.1 de un medio entero: ahí la coincidencia se decide en el último píxel y la curvatura logarítmica puede escoger la marca vecina.
+- D38. La prueba de S cerca de 90° se hace a rho = 160 000 en 89.9°; a rho 1600 y 16 000 no hay marcas suficientes y el nonio no está disponible ahí.
+- D39. El carril de 4 mm se inserta en la geometría vertical, del lado del borde de anclaje; la regla crece 4 mm con el nonio encendido.
+- D40. Con aumento, el nonio se dibuja con la densidad efectiva y la misma conversión que el cristal, y se recorta al cristal.
+- D41. En la prueba 13, la C clásica (1.97 y 1.99) se genera en toda su extensión, no en u ± 0.05: su nonio abarca unos 0.15 en u y la ventana deja fuera las marcas del sentido inverso, con lo que el nonio pasa, con razón, a δ = 0.1 directo.
