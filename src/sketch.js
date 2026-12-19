@@ -77,6 +77,7 @@ function draw() {
   Render.escalas(ctx);      // capa 3
   Render.puentes(ctx);      // capa 6
   Cursor.marco(ctx);        // capa 7
+  Cursor.puntoTomado(ctx, Interaction.puntoTomado());
   Render.vistaGeneral(ctx); // capa 8
   Panels.actualizar(Programa.estado, Programa.vista, tm);
   if (Programa.medir) {

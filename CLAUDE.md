@@ -52,9 +52,9 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 8 hecho (commit «Paso 8: zoom y navegación»): rueda, franja de vista general, desplazar la vista con Z > 1 y teclas de 11.7 salvo M, N, G y F; pruebas 1 a 12 aprobadas.
-- Lo siguiente: paso 9 (perillas de micro, Shift en el arrastre e imán).
-- Abierto: revisión a ojo de Miguel de los pasos 4 a 8; su medición con `?medir` (hito 2); `verify.html` del hito 1.
+- Paso 9 hecho (commit «Paso 9: ajuste fino e imán»): perillas de micro con zonas de 44 px, ganancia 1/10 con Shift, imán con la tecla G; pruebas 1 a 12 aprobadas.
+- Lo siguiente: paso 10 (pellizco y varios dedos, reglas de 11.4).
+- Abierto: revisión a ojo de Miguel de los pasos 4 a 9; medición del hito 2 en la PC y en Firefox.
 
 ## Conductas verificadas
 

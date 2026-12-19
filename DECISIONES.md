@@ -26,3 +26,7 @@
 - D24. La tecla I alterna entre los dos índices mientras la vista siga centrada en el último que eligió; si la vista se movió, vuelve a empezar por el índice que cae en [0, 1] (el izquierdo si caen los dos).
 - D25. La franja de vista general dibuja, a zoom 1: el contorno del cuerpo, la reglilla desplazada, los enteros de D como marcas cortas, la línea del cursor y el rectángulo de la parte visible con un color que contraste.
 - D26. M, N, G y F se agregan en los pasos del aumento, el nonio, el imán y el volteo.
+- D27. El imán actúa solo al soltar un arrastre macro; al soltar un micro no, para no deshacer el ajuste fino.
+- D28. El punto tomado del micro se marca con un círculo pequeño, del color de la línea del cursor, sobre la perilla, que se mueve con el objeto.
+- D29. El teclado escucha con un listener propio en la ventana, no con el de p5.
+- D30. Una tecla con Ctrl, Alt o Meta se ignora, para no tapar los atajos del navegador.

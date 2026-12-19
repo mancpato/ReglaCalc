@@ -3,25 +3,41 @@
 // Papel del archivo: escuchar los Pointer Events y la rueda del canvas
 // (sección 11.1) y el teclado de la ventana (sección 11.7), y cambiar el
 // estado en consecuencia. Con un solo puntero, decide qué objeto toma el
-// puntero al presionar (sección 11.2): el cursor, la reglilla, la franja
+// puntero al presionar (sección 11.2): la perilla de micro del cursor, el
+// cristal, las perillas de micro de la reglilla, la reglilla, la franja
 // de vista general o, con Z > 1, la vista misma. Todo cambio termina en
 // Programa.actualizar, que acota la vista (sección 11.5), redibuja y
 // escribe la dirección.
 //
-// Arrastre macro y desplazamiento de la vista: al presionar se guarda el
-// u del punto tomado y se mantiene bajo el puntero durante el arrastre.
-// En la franja de vista general, el centro de la vista sigue al puntero.
+// Ganancia (sección 11.3):
+//   - macro: al presionar se guarda la diferencia entre el u del punto
+//     tomado y la posición del objeto, y se mantiene; el punto tomado se
+//     queda bajo el puntero. Desplazar la vista hace lo mismo con el
+//     centro. En la franja de vista general el centro sigue al puntero.
+//   - micro: cada movimiento de Δx px mueve el objeto g·Δx/ρ, con
+//     g = 1/10; Shift multiplica g por 1/10. El punto tomado se marca.
 //
-// Llegan en pasos posteriores: el micro y Shift en el arrastre, y el
-// imán (paso 9); el pellizco (paso 10); las teclas M, N, G y F (pasos
-// del aumento, el nonio, el imán y el volteo).
+// Imán (sección 11.6): con snapOn, al soltar un arrastre macro de la
+// reglilla o del cursor se ajusta a la marca más cercana, si está a
+// menos de 3 px. Las marcas son las que da Ticks.generate a la densidad
+// actual. Al soltar un micro no actúa, para no deshacer el ajuste fino.
+//
+// El cálculo (iniciar y mover un arrastre, ajustes del imán) recibe el
+// estado y la vista como argumentos y no toca el DOM, para poder
+// probarse en Node.js; los manejadores de eventos lo llaman con
+// Programa.estado y Programa.vista.
+//
+// Llegan en pasos posteriores: el pellizco (paso 10), la ganancia 1/Z_c
+// del cursor con aumento (paso 11) y las teclas M, N y F.
 
 var Interaction = (function () {
   'use strict';
 
-  // Arrastre en curso: { id, objeto, diferencia } para 'cursor' y
-  // 'slide'; { id, objeto: 'vista', uTomado } para desplazar la vista;
-  // { id, objeto: 'franja' } para la franja de vista general.
+  // Arrastre en curso. Campos según el objeto:
+  //   'cursor', 'slide': diferencia (u del punto tomado − posición);
+  //   'microCursor', 'microSlide': xPrevio, desfase (u del punto tomado
+  //     − posición) e y, para marcar el punto tomado;
+  //   'vista': uTomado; 'franja': nada más.
   var arrastre = null;
 
   // Último índice elegido con la tecla I: { cual, centro, slideU }.
@@ -32,33 +48,26 @@ var Interaction = (function () {
     slide: [-1.05, 1.05]
   };
 
+  // Escala compañera del estator para el índice de cada escala de la
+  // reglilla (sección 11.6, ajuste a).
+  var COMPANERA = { C: 'D', CI: 'D', CF: 'DF', CIF: 'DF', B: 'A', S: 'D', ST: 'D', T: 'D' };
+
+  // ---------------------------------------------------------------
+  // Zonas (sección 6 y 11.2), en px CSS relativos al canvas
+  // ---------------------------------------------------------------
+
   // Posición del puntero en px CSS, relativa al canvas.
   function punto(ev, canvas) {
     var r = canvas.getBoundingClientRect();
     return { x: ev.clientX - r.left, y: ev.clientY - r.top };
   }
 
-  // Zona del cristal: el cuerpo y las barras, con al menos 44 px de
-  // ancho (zona táctil, sección 6).
-  function enCristal(p) {
-    var ctx = contexto();
-    var c = Cursor.geometria(ctx);
-    var medio = Math.max((c.der - c.izq) / 2, Layout.PX.zonaTactil / 2);
-    return Math.abs(p.x - c.x) <= medio && p.y >= c.barraSup[0] && p.y <= c.barraInf[1];
-  }
-
-  // Zona de la reglilla: su banda vertical y su extensión horizontal.
-  function enReglilla(p) {
-    var P = Programa, v = P.vista, g = P.geo;
-    var y0 = P.y0 + g.slide[0] * v.py, y1 = P.y0 + g.slide[1] * v.py;
-    var s = P.estado.slideU, cu = Layout.U.cuerpo;
-    var x0 = View.uToX(v, cu[0] + s), x1 = View.uToX(v, cu[1] + s);
-    return p.y >= y0 && p.y <= y1 && p.x >= x0 && p.x <= x1;
-  }
-
-  // Zona de la franja de vista general: los 30 px de arriba del canvas.
-  function enFranja(p) {
-    return p.y >= 0 && p.y < Layout.PX.franjaVista;
+  // ¿p cae en el rectángulo [x0, x1] × [y0, y1], agrandado alrededor de
+  // su centro hasta medir al menos la zona táctil (44 × 44 px)?
+  function enZonaTactil(p, x0, x1, y0, y1) {
+    var z = Layout.PX.zonaTactil;
+    var mx = Math.max(x1 - x0, z) / 2, my = Math.max(y1 - y0, z) / 2;
+    return Math.abs(p.x - (x0 + x1) / 2) <= mx && Math.abs(p.y - (y0 + y1) / 2) <= my;
   }
 
   function contexto() {
@@ -66,41 +75,192 @@ var Interaction = (function () {
     return Render.contexto(P.estado, P.vista, P.geo, Layout.tema(P.estado.theme), P.y0);
   }
 
-  // Prioridad al presionar con un solo puntero (sección 11.2). Las
-  // entradas comentadas llegan en el paso 9.
+  // Perilla de micro del cursor: la pestaña sobre la barra superior.
+  function enPerillaCursor(p) {
+    var k = Cursor.geometria(contexto()).perilla;
+    return enZonaTactil(p, k.x0, k.x1, k.y0, k.y1);
+  }
+
+  // Cristal: el cuerpo y las barras, con al menos 44 px de ancho.
+  function enCristal(p) {
+    var c = Cursor.geometria(contexto());
+    var medio = Math.max((c.der - c.izq) / 2, Layout.PX.zonaTactil / 2);
+    return Math.abs(p.x - c.x) <= medio && p.y >= c.barraSup[0] && p.y <= c.barraInf[1];
+  }
+
+  // Banda vertical de la reglilla en px.
+  function bandaReglilla() {
+    var P = Programa, py = P.vista.py;
+    return [P.y0 + P.geo.slide[0] * py, P.y0 + P.geo.slide[1] * py];
+  }
+
+  // Perillas de micro de la reglilla: los 12 mm de cada extremo.
+  function enPerillaReglilla(p) {
+    var v = Programa.vista, s = Programa.estado.slideU, cu = Layout.U.cuerpo;
+    var anchoU = Layout.MM.perillaReglilla / Layout.MM.longitudEscala;
+    var b = bandaReglilla();
+    return [cu[0] + s, cu[1] + s - anchoU].some(function (u) {
+      return enZonaTactil(p, View.uToX(v, u), View.uToX(v, u + anchoU), b[0], b[1]);
+    });
+  }
+
+  // Cuerpo de la reglilla: su banda vertical y su extensión horizontal.
+  function enReglilla(p) {
+    var v = Programa.vista, s = Programa.estado.slideU, cu = Layout.U.cuerpo;
+    var b = bandaReglilla();
+    return p.y >= b[0] && p.y <= b[1] &&
+           p.x >= View.uToX(v, cu[0] + s) && p.x <= View.uToX(v, cu[1] + s);
+  }
+
+  // Franja de vista general: los 30 px de arriba del canvas.
+  function enFranja(p) {
+    return p.y >= 0 && p.y < Layout.PX.franjaVista;
+  }
+
+  // Id de la escala cuya franja contiene la y dada, o null.
+  function escalaEnY(y) {
+    var P = Programa, py = P.vista.py, id = null;
+    P.geo.franjas.forEach(function (f) {
+      if (y >= P.y0 + f.y0 * py && y <= P.y0 + f.y1 * py) id = f.id;
+    });
+    return id;
+  }
+
+  // Prioridad al presionar con un solo puntero (sección 11.2).
   function objetivo(p) {
-    // 1. Perilla de micro del cursor -> micro del cursor (paso 9).
+    if (enPerillaCursor(p)) return 'microCursor';   // 1. micro del cursor
     if (enCristal(p)) return 'cursor';              // 2. macro del cursor
-    // 3. Perillas de micro de la reglilla (paso 9).
+    if (enPerillaReglilla(p)) return 'microSlide';  // 3. micro de la reglilla
     if (enReglilla(p)) return 'slide';              // 4. macro de la reglilla
     if (enFranja(p)) return 'franja';               // 5. mover la vista
     if (Programa.estado.zoom > 1) return 'vista';   // 6. desplazar la vista
     return null;
   }
 
-  function posicion(objeto) {
-    return objeto === 'cursor' ? Programa.estado.cursorU : Programa.estado.slideU;
+  // ---------------------------------------------------------------
+  // Cálculo del arrastre (sin DOM)
+  // ---------------------------------------------------------------
+
+  // Objeto del estado que mueve cada arrastre: 'cursor' o 'slide'.
+  function objetoDe(obj) {
+    if (obj === 'cursor' || obj === 'microCursor') return 'cursor';
+    if (obj === 'slide' || obj === 'microSlide') return 'slide';
+    return null;
   }
 
-  function fijar(objeto, u) {
+  function posicion(e, objeto) {
+    return objeto === 'cursor' ? e.cursorU : e.slideU;
+  }
+
+  function fijar(e, objeto, u) {
     var l = LIMITES[objeto];
     u = Math.min(l[1], Math.max(l[0], u));
-    if (objeto === 'cursor') Programa.estado.cursorU = u;
-    else Programa.estado.slideU = u;
+    if (objeto === 'cursor') e.cursorU = u;
+    else e.slideU = u;
   }
 
-  // Mueve lo que toma el arrastre en curso al punto p.
-  function moverArrastre(p) {
-    var v = Programa.vista, e = Programa.estado;
-    if (arrastre.objeto === 'franja') {
-      e.viewCenterU = View.generalXToU(v, p.x);
-    } else if (arrastre.objeto === 'vista') {
-      e.viewCenterU = arrastre.uTomado - (p.x - v.cx) / v.rho;
-    } else {
-      fijar(arrastre.objeto, View.xToU(v, p.x) - arrastre.diferencia);
-    }
-    Programa.actualizar();
+  // Ganancia micro (sección 11.3): 1/10 para la reglilla y para el
+  // cursor sin aumento. El 1/Z_c del cursor con aumento llega en el
+  // paso 11.
+  function gananciaMicro(shift) {
+    return Layout.MICRO.ganancia * (shift ? Layout.MICRO.factorShift : 1);
   }
+
+  // Empieza un arrastre de obj con el puntero en p. Devuelve el registro
+  // del arrastre (sin id de puntero).
+  function iniciar(obj, p, e, v) {
+    var a = { objeto: obj };
+    var uBajo = View.xToU(v, p.x), o = objetoDe(obj);
+    if (obj === 'vista') a.uTomado = uBajo;
+    else if (obj === 'cursor' || obj === 'slide') a.diferencia = uBajo - posicion(e, o);
+    else if (o !== null) { a.xPrevio = p.x; a.desfase = uBajo - posicion(e, o); a.y = p.y; }
+    return a;
+  }
+
+  // Mueve lo que toma el arrastre a al punto p. shift es el estado de la
+  // tecla Shift en ese evento.
+  function mover(a, p, shift, e, v) {
+    if (a.objeto === 'franja') {
+      e.viewCenterU = View.generalXToU(v, p.x);
+    } else if (a.objeto === 'vista') {
+      e.viewCenterU = a.uTomado - (p.x - v.cx) / v.rho;
+    } else if (a.objeto === 'cursor' || a.objeto === 'slide') {
+      fijar(e, a.objeto, View.xToU(v, p.x) - a.diferencia);
+    } else {
+      var o = objetoDe(a.objeto);
+      fijar(e, o, posicion(e, o) + gananciaMicro(shift) * (p.x - a.xPrevio) / v.rho);
+      a.xPrevio = p.x;
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // Imán (sección 11.6, sin DOM)
+  // ---------------------------------------------------------------
+
+  // u de la marca de la escala sc más cercana a uLocal (en la u propia
+  // de la escala), con las marcas del generador a la densidad rho, o
+  // null si no hay ninguna a menos del umbral del imán.
+  function marcaCercana(sc, uLocal, rho) {
+    var radio = Layout.PX.iman / rho;
+    var u0 = Math.max(uLocal - radio, sc.extU[0]), u1 = Math.min(uLocal + radio, sc.extU[1]);
+    if (!(u1 > u0)) return null;
+    var gen = Ticks.generate(sc, u0, u1, rho, Layout.PX.sepMarcas, { numeros: false });
+    var mejor = null;
+    gen.marcas.forEach(function (m) {
+      if (mejor === null || Math.abs(m.u - uLocal) < Math.abs(mejor - uLocal)) mejor = m.u;
+    });
+    if (mejor === null || Math.abs(mejor - uLocal) * rho >= Layout.PX.iman) return null;
+    return mejor;
+  }
+
+  // Ajuste de la reglilla al soltar: el menor de
+  //   (a) un índice (u local 0 o 1) con la marca más cercana de la
+  //       escala compañera del estator;
+  //   (b) la marca más cercana a la línea del cursor, de cualquier
+  //       escala de la reglilla, con la línea del cursor.
+  // Solo cuentan las escalas de la cara visible. Devuelve el slideU
+  // ajustado, o null si no hay ajuste a menos de 3 px.
+  function ajusteReglilla(e, v) {
+    var cat = Scales.catalog(e.mode, e.side);
+    var estator = cat.upperStator.concat(cat.lowerStator);
+    var mejor = null;
+    function considerar(nuevo) {
+      if (mejor === null || Math.abs(nuevo - e.slideU) < Math.abs(mejor - e.slideU)) mejor = nuevo;
+    }
+    // (a) Índices con la compañera. Todos los índices de la reglilla
+    // están en slideU y slideU + 1; basta con cada compañera distinta.
+    var companeras = {};
+    cat.slide.forEach(function (id) {
+      var c = COMPANERA[id];
+      if (c && estator.indexOf(c) >= 0) companeras[c] = true;
+    });
+    Object.keys(companeras).forEach(function (id) {
+      [0, 1].forEach(function (k) {
+        var m = marcaCercana(Scales.get(id), e.slideU + k, v.rho);
+        if (m !== null) considerar(m - k);
+      });
+    });
+    // (b) Marca de la reglilla con la línea del cursor.
+    cat.slide.forEach(function (id) {
+      var m = marcaCercana(Scales.get(id), e.cursorU - e.slideU, v.rho);
+      if (m !== null) considerar(e.cursorU - m);
+    });
+    return mejor;
+  }
+
+  // Ajuste del cursor al soltar: la marca más cercana de la escala id
+  // (la que está bajo el puntero). Devuelve el cursorU ajustado, o null.
+  function ajusteCursor(e, v, id) {
+    if (id === null) return null;
+    var cat = Scales.catalog(e.mode, e.side);
+    var desp = cat.slide.indexOf(id) >= 0 ? e.slideU : 0;
+    var m = marcaCercana(Scales.get(id), e.cursorU - desp, v.rho);
+    return m === null ? null : m + desp;
+  }
+
+  // ---------------------------------------------------------------
+  // Manejadores de eventos
+  // ---------------------------------------------------------------
 
   function alPresionar(ev) {
     if (arrastre !== null) return;                  // un segundo puntero: paso 10
@@ -111,23 +271,46 @@ var Interaction = (function () {
     ev.preventDefault();
     canvas.focus({ preventScroll: true, focusVisible: false });
     canvas.setPointerCapture(ev.pointerId);
-    var uBajo = View.xToU(Programa.vista, p.x);
-    arrastre = { id: ev.pointerId, objeto: obj };
-    if (obj === 'vista') arrastre.uTomado = uBajo;
-    else if (obj !== 'franja') arrastre.diferencia = uBajo - posicion(obj);
-    if (obj === 'franja') moverArrastre(p);         // un clic ya mueve la vista
-  }
+    arrastre = iniciar(obj, p, Programa.estado, Programa.vista);
+    arrastre.id = ev.pointerId;
+    if (obj === 'franja') mover(arrastre, p, ev.shiftKey, Programa.estado, Programa.vista);
+    Programa.actualizar();                          // un clic en la franja ya mueve la vista;
+  }                                                 // en un micro aparece el punto tomado
 
   function alMover(ev) {
     if (arrastre === null || ev.pointerId !== arrastre.id) return;
     ev.preventDefault();
-    moverArrastre(punto(ev, ev.currentTarget));
+    mover(arrastre, punto(ev, ev.currentTarget), ev.shiftKey, Programa.estado, Programa.vista);
+    Programa.actualizar();
   }
 
-  // Soltar, cancelar o perder la captura termina el arrastre donde está.
+  // Al soltar un arrastre macro con el imán encendido, se aplica el
+  // ajuste de 11.6.
+  function alSoltar(ev) {
+    if (arrastre === null || ev.pointerId !== arrastre.id) return;
+    var e = Programa.estado, v = Programa.vista, a = arrastre;
+    arrastre = null;
+    if (e.snapOn && a.objeto === 'slide') {
+      var s = ajusteReglilla(e, v);
+      if (s !== null) fijar(e, 'slide', s);
+    } else if (e.snapOn && a.objeto === 'cursor') {
+      var c = ajusteCursor(e, v, escalaEnY(punto(ev, ev.currentTarget).y));
+      if (c !== null) fijar(e, 'cursor', c);
+    }
+    Programa.actualizar();                          // quita la marca del punto tomado
+  }
+
+  // Cancelar o perder la captura termina el arrastre donde está.
   function alTerminar(ev) {
     if (arrastre === null || ev.pointerId !== arrastre.id) return;
     arrastre = null;
+    Programa.actualizar();
+  }
+
+  // Punto tomado del micro en curso, { u, y } con u absoluta, o null.
+  function puntoTomado() {
+    if (arrastre === null || arrastre.desfase === undefined) return null;
+    return { u: posicion(Programa.estado, objetoDe(arrastre.objeto)) + arrastre.desfase, y: arrastre.y };
   }
 
   // Cambia el zoom dejando fijo el u bajo la x dada (sección 11.5).
@@ -167,9 +350,9 @@ var Interaction = (function () {
     indiceUltimo = { cual: cual, centro: e.viewCenterU, slideU: e.slideU };
   }
 
-  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I y R. Se ignora
-  // con el foco en un campo de texto o con Ctrl, Alt o Meta, para no
-  // tapar los atajos del navegador.
+  // Teclado (sección 11.7): flechas, A, D, +, −, 0, J, I, G y R. Se
+  // ignora con el foco en un campo de texto o con Ctrl, Alt o Meta, para
+  // no tapar los atajos del navegador.
   function alTeclado(ev) {
     if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     var t = ev.target, tag = (t && t.tagName) ? t.tagName.toLowerCase() : '';
@@ -177,15 +360,16 @@ var Interaction = (function () {
     var e = Programa.estado, v = Programa.vista, T = Layout.TECLADO;
     var px = ev.shiftKey ? T.pasoPxShift : T.pasoPx;
     switch (ev.key) {
-      case 'ArrowLeft': fijar('cursor', e.cursorU - px / (v.rho * e.cursorMag)); break;
-      case 'ArrowRight': fijar('cursor', e.cursorU + px / (v.rho * e.cursorMag)); break;
-      case 'a': case 'A': fijar('slide', e.slideU - px / v.rho); break;
-      case 'd': case 'D': fijar('slide', e.slideU + px / v.rho); break;
+      case 'ArrowLeft': fijar(e, 'cursor', e.cursorU - px / (v.rho * e.cursorMag)); break;
+      case 'ArrowRight': fijar(e, 'cursor', e.cursorU + px / (v.rho * e.cursorMag)); break;
+      case 'a': case 'A': fijar(e, 'slide', e.slideU - px / v.rho); break;
+      case 'd': case 'D': fijar(e, 'slide', e.slideU + px / v.rho); break;
       case '+': zoomEn(View.uToX(v, e.cursorU), e.zoom * T.factorZoom); break;
       case '-': zoomEn(View.uToX(v, e.cursorU), e.zoom / T.factorZoom); break;
       case '0': e.zoom = 1; break;
       case 'j': case 'J': e.viewCenterU = e.cursorU; break;
       case 'i': case 'I': ev.preventDefault(); irAIndice(); return;
+      case 'g': case 'G': e.snapOn = !e.snapOn; break;
       case 'r': case 'R':
         e.slideU = 0; e.cursorU = 0; e.zoom = 1; e.viewCenterU = 0.5;
         break;
@@ -198,12 +382,20 @@ var Interaction = (function () {
   function instalar(canvas) {
     canvas.addEventListener('pointerdown', alPresionar);
     canvas.addEventListener('pointermove', alMover);
-    canvas.addEventListener('pointerup', alTerminar);
+    canvas.addEventListener('pointerup', alSoltar);
     canvas.addEventListener('pointercancel', alTerminar);
     canvas.addEventListener('lostpointercapture', alTerminar);
     canvas.addEventListener('wheel', alRueda, { passive: false });
     window.addEventListener('keydown', alTeclado);
   }
 
-  return { instalar: instalar };
+  return {
+    instalar: instalar,
+    puntoTomado: puntoTomado,
+    // Cálculo sin DOM, expuesto para las comprobaciones en Node.js.
+    iniciar: iniciar,
+    mover: mover,
+    ajusteReglilla: ajusteReglilla,
+    ajusteCursor: ajusteCursor
+  };
 })();

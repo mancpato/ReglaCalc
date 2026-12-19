@@ -29,13 +29,18 @@ var Layout = (function () {
     cristalAumento: 40,
     barraMarco: 3,
     perillaCursor: [10, 4],
-    perillaReglilla: 12
+    perillaReglilla: 12,   // los 12 mm de cada extremo de la reglilla
+    estriaPaso: 1,         // separación de las estrías de agarre
+    estriaLargo: 1.5       // largo de cada estría, desde el borde de la reglilla
   };
 
   var PX = {
     letraMin: 9,
     zonaTactil: 44,
     franjaVista: 30,
+    sepMarcas: 4,          // separación mínima de marcas, s (sección 2)
+    iman: 3,               // el imán ajusta a menos de esta distancia (11.6)
+    radioPuntoTomado: 3,   // círculo que marca el punto tomado del micro
     margenVistaGeneral: 4, // espacio arriba y abajo del cuerpo en la franja
     anchoMinVisible: 4,    // ancho mínimo del rectángulo visible en la franja
     rectaLog: 60,
@@ -50,6 +55,10 @@ var Layout = (function () {
   // Teclado (sección 11.7): + y − multiplican o dividen el zoom entre
   // factorZoom; con Shift, las flechas y A/D mueven 0.1 px.
   var TECLADO = { factorZoom: 2, pasoPx: 1, pasoPxShift: 0.1 };
+
+  // Micro (sección 11.3): Δu = g·Δx/ρ con g = 1/10 para la reglilla y
+  // para el cursor sin aumento; Shift multiplica g por factorShift.
+  var MICRO = { ganancia: 0.1, factorShift: 0.1 };
 
   // Longitud de marca por rango 0 a 4, como fracción de la franja.
   var LONGITUD_MARCA = [0.50, 0.38, 0.30, 0.22, 0.16];
@@ -136,6 +145,7 @@ var Layout = (function () {
     TEMAS: TEMAS,
     RUEDA: RUEDA,
     TECLADO: TECLADO,
+    MICRO: MICRO,
     longitudMarca: longitudMarca,
     vertical: vertical,
     tema: tema

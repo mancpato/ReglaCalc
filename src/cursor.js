@@ -9,6 +9,7 @@
 //     sombra, la pestaña de la perilla de micro, los bordes del cristal
 //     (1 px claro junto a 1 px oscuro) y la línea del cursor.
 // La línea se alinea a la malla de píxeles físicos (sección 8.4).
+// También marca el punto tomado durante un micro (sección 11.3).
 // El aumento (sección 10) y el nonio (sección 9) llegan en el hito 3.
 
 var Cursor = (function () {
@@ -91,5 +92,19 @@ var Cursor = (function () {
     strokeCap(ROUND);
   }
 
-  return { geometria: geometria, tinte: tinte, marco: marco, lineaAlineada: lineaAlineada };
+  // Capa 7: círculo en el punto tomado durante un micro (sección 11.3),
+  // del color de la línea del cursor. pt = { u, y } viene de
+  // Interaction.puntoTomado(); u ya incluye la posición del objeto, así
+  // que el círculo se mueve con él.
+  function puntoTomado(ctx, pt) {
+    if (pt === null) return;
+    var r = Layout.PX.radioPuntoTomado;
+    stroke(ctx.tm.lineaCursor);
+    strokeWeight(1.5);
+    noFill();
+    circle(View.uToX(ctx.v, pt.u), pt.y, 2 * r);
+  }
+
+  return { geometria: geometria, tinte: tinte, marco: marco, lineaAlineada: lineaAlineada,
+           puntoTomado: puntoTomado };
 })();

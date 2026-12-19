@@ -17,7 +17,6 @@ var Render = (function () {
   'use strict';
 
   var FUENTE = 'sans-serif';
-  var S_PX = 4;            // separación mínima de marcas, s (sección 2)
 
   // Alto de letra en px para un rango (sección 6): 2.4 mm en los rangos
   // 0 y 1, 1.8 mm en los finos, nunca menos de 9 px.
@@ -50,6 +49,29 @@ var Render = (function () {
     fill(ctx.tm.reglilla);
     rect(xPx(ctx, cu[0] + s), yPx(ctx, g.slide[0]), xPx(ctx, cu[1] + s) - xPx(ctx, cu[0] + s),
          yPx(ctx, g.slide[1]) - yPx(ctx, g.slide[0]));
+    estrias(ctx);
+  }
+
+  // Estrías de agarre de las perillas de micro de la reglilla (sección
+  // 6): los 12 mm de cada extremo. Van solo en una tira junto a los
+  // bordes superior e inferior de la reglilla, porque el nombre y la
+  // fórmula de cada escala caen dentro de esos 12 mm.
+  function estrias(ctx) {
+    var MM = Layout.MM, g = ctx.g, s = ctx.e.slideU, cu = Layout.U.cuerpo;
+    var anchoU = MM.perillaReglilla / MM.longitudEscala, pasoU = MM.estriaPaso / MM.longitudEscala;
+    var ya = yPx(ctx, g.slide[0]), yb = yPx(ctx, g.slide[1]), largo = MM.estriaLargo * ctx.v.py;
+    var col = color(ctx.tm.tintaNegra);
+    col.setAlpha(90);
+    stroke(col);
+    strokeWeight(1);
+    [cu[0] + s, cu[1] + s - anchoU].forEach(function (inicio) {
+      for (var u = inicio + pasoU / 2; u < inicio + anchoU; u += pasoU) {
+        var x = xPx(ctx, u);
+        line(x, ya, x, ya + largo);
+        line(x, yb - largo, x, yb);
+      }
+    });
+    noStroke();
   }
 
   // Capa 6: puentes laterales, solo sobre los estatores.
@@ -85,7 +107,7 @@ var Render = (function () {
     if (u1 <= u0) return;
 
     textFont(FUENTE);
-    var gen = Ticks.generate(sc, u0, u1, v.rho, S_PX, {
+    var gen = Ticks.generate(sc, u0, u1, v.rho, Layout.PX.sepMarcas, {
       margen: 4,
       rangoMaxNumero: 1,
       anchoTexto: function (t, rango) { textSize(altoLetra(v, rango)); return textWidth(t); }
