@@ -67,18 +67,26 @@ var State = (function () {
     return s;
   }
 
+  // Campos que fija la versión mínima (pantalla chica, D74): modo
+  // básico, sin nonio, lupa, marcas clásicas, factor ni recta. La tabla
+  // de lectura (showReadout) no se toca.
+  var MINIMA = { mode: 'basic', vernierOn: false, cursorMag: 1, classicTicks: false,
+                 panelFactor: false, panelLogLine: false };
+
   // Reglas de consistencia (sección 3). Devuelve un estado nuevo:
   //   - un valor fuera de rango o mal formado toma su valor inicial;
+  //   - con op.minima, los campos de MINIMA toman su valor;
   //   - en modo básico la cara es la frontal;
   //   - si la escala del nonio no está en la cara visible, pasa a D;
   //   - el nonio y el cursor con aumento se excluyen: si la dirección
   //     trae los dos, gana el nonio y el aumento pasa a 1.
-  function normalize(entrada) {
+  function normalize(entrada, op) {
     var s = {};
     CAMPOS.forEach(function (c) {
       var v = (entrada && c.nombre in entrada) ? c.leer(entrada[c.nombre]) : undefined;
       s[c.nombre] = (v === undefined) ? c.inicial : v;
     });
+    if (op && op.minima) Object.assign(s, MINIMA);
     if (s.mode === 'basic') s.side = 'front';
     if (Scales.idsOf(s.mode, s.side).indexOf(s.vernierScaleId) < 0) s.vernierScaleId = 'D';
     if (s.vernierOn && s.cursorMag > 1) s.cursorMag = 1;
@@ -185,6 +193,7 @@ var State = (function () {
     CAMPOS: CAMPOS,
     initial: initial,
     normalize: normalize,
+    MINIMA: MINIMA,
     voltear: voltear,
     CONFIGURACIONES: CONFIGURACIONES,
     configurar: configurar,

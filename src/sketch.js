@@ -9,6 +9,14 @@
 // su tiempo de dibujo y Panels muestra la mediana y el máximo de los
 // últimos 120 (criterio del hito 2: menos de 8 ms).
 //
+// Pantalla chica (D74, Layout.PANTALLA_CHICA): una consulta de
+// matchMedia decide si la página muestra la versión mínima. Se reevalúa
+// sola al cambiar el tamaño o la orientación. En la mínima, cada
+// recálculo pasa el estado por State.normalize con minima, que fija los
+// campos de State.MINIMA, y la clase "minima" de <html> oculta los
+// controles y paneles que no aplican (style.css). Al volver a pantalla
+// grande los controles reaparecen y los campos se quedan como estén.
+//
 // De arriba abajo el canvas tiene: la franja de vista general (30 px),
 // el espacio de la pestaña de la perilla y de la barra superior del
 // cursor, el cuerpo, la barra inferior del cursor y la recta de
@@ -21,6 +29,7 @@ var Programa = {
   y0: 0,            // y en px del borde superior del cuerpo
   yRecta: 0,        // y en px de la franja de la recta de logaritmos
   medir: /[?&]medir\b/.test(window.location.search),
+  minima: false,    // ¿pantalla chica? (versión mínima)
   tiempos: [],      // tiempos de dibujo en ms, si medir
 
   // Después de cambiar el estado: acota la vista, cambia el tamaño del
@@ -40,8 +49,23 @@ function anchoDisponible() {
   return Math.max(200, Math.floor(cont.clientWidth));
 }
 
-// Recalcula la vista y la geometría. Devuelve el tamaño del canvas.
+// Pone o quita la versión mínima. Si se pone, cierra la ventana de
+// controles.
+function aplicarPantalla(chica) {
+  Programa.minima = chica;
+  document.documentElement.classList.toggle('minima', chica);
+  if (chica) Panels.cerrarAyuda();
+}
+
+// Recalcula la vista y la geometría. Devuelve el tamaño del canvas. En
+// la versión mínima, primero fija los campos de State.MINIMA; el estado
+// se reemplaza solo si cambió, para no soltar referencias a él a media
+// interacción.
 function recalcular() {
+  if (Programa.minima) {
+    var n = State.normalize(Programa.estado, { minima: true });
+    if (State.toFragment(n) !== State.toFragment(Programa.estado)) Programa.estado = n;
+  }
   var e = Programa.estado, MM = Layout.MM;
   var ancho = anchoDisponible();
   e.viewCenterU = View.clampCenter(e, ancho);
@@ -56,6 +80,13 @@ function recalcular() {
 
 function setup() {
   Programa.estado = State.fromFragment(window.location.hash);
+  var P = Layout.PANTALLA_CHICA;
+  var consulta = window.matchMedia('(max-width: ' + P.anchoMax + 'px), (max-height: ' + P.altoMax + 'px)');
+  aplicarPantalla(consulta.matches);
+  consulta.addEventListener('change', function (ev) {
+    aplicarPantalla(ev.matches);
+    Programa.actualizar();
+  });
   var t = recalcular();
   var c = createCanvas(t.ancho, t.alto);
   c.parent('regla');

@@ -64,6 +64,10 @@ var Layout = (function () {
   // factorZoom; con Shift, las flechas y A/D mueven 0.1 px.
   var TECLADO = { factorZoom: 2, pasoPx: 1, pasoPxShift: 0.1 };
 
+  // Pantalla chica (D74): ventana de a lo más anchoMax px CSS de ancho o
+  // altoMax de alto. En ella la página muestra la versión mínima.
+  var PANTALLA_CHICA = { anchoMax: 700, altoMax: 500 };
+
   // Modo clásico (sección 7.5): las marcas se generan una vez con rho
   // en mm por unidad de u, separación s en mm y margen de los números en
   // mm (0.8 mm son los 4 px del modo normal a 5 px/mm).
@@ -190,6 +194,7 @@ var Layout = (function () {
     TEMAS: TEMAS,
     RUEDA: RUEDA,
     TECLADO: TECLADO,
+    PANTALLA_CHICA: PANTALLA_CHICA,
     MICRO: MICRO,
     CLASICO: CLASICO,
     longitudMarca: longitudMarca,

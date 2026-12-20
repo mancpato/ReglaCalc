@@ -493,6 +493,7 @@ var Panels = (function () {
 
   function ayudaAbierta() { return dialogo !== null && dialogo.open; }
   function abrirAyuda() {
+    if (Programa.minima) return;        // en la versión mínima no hay ventana (D74)
     if (!dialogo) crearDialogo();
     if (modoAyuda !== Programa.estado.mode) armarAyuda(Programa.estado.mode);
     if (!dialogo.open) dialogo.showModal();

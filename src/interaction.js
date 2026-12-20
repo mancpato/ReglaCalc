@@ -562,8 +562,13 @@ var Interaction = (function () {
   // tema, que pasa por State.normalize; al final, el botón "?" que abre
   // la ventana de controles, que no toca el estado.
   // Cada cambio pasa por Programa.actualizar, que escribe la dirección.
+  // Todo menos el selector del tema va en span.completa, que la versión
+  // mínima oculta (D74).
   function instalarControles() {
-    var cont = document.getElementById('controles');
+    var barra = document.getElementById('controles');
+    var cont = document.createElement('span');
+    cont.className = 'completa';
+    barra.appendChild(cont);
     [['exploracion', 'Exploración'], ['practica', 'Práctica'], ['clasica', 'Clásica']].forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -634,7 +639,10 @@ var Interaction = (function () {
       Programa.actualizar();
     });
     etTema.appendChild(selectorTema);
-    cont.appendChild(etTema);
+    barra.appendChild(etTema);
+    cont = document.createElement('span');
+    cont.className = 'completa';
+    barra.appendChild(cont);
     cont.appendChild(document.createTextNode('\u00a0\u00a0'));
     var botonAyuda = document.createElement('button');
     botonAyuda.type = 'button';

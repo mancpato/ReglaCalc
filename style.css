@@ -29,6 +29,13 @@ button, select, input { background: var(--cuerpo); color: var(--tinta); border: 
 #paneles table.errores { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #paneles table.errores th, #paneles table.errores td { padding: 0.1rem 0.8rem 0.1rem 0; text-align: left; }
 #paneles table.errores tr.total td { font-weight: bold; border-top: 1px solid var(--marco); }
+/* Versión mínima (pantalla chica, D74): sketch.js pone la clase minima
+   en <html>; se ocultan los botones salvo el tema, la columna del
+   factor y el ejercicio, y la ventana de controles. La columna de la
+   tabla puede encogerse: en un teléfono de 390 px la operación se parte
+   en dos renglones en lugar de salirse de la pantalla. */
+html.minima #controles .completa, html.minima #paneles div.col-medio, html.minima dialog.ayuda { display: none; }
+html.minima #paneles div.col-lectura { flex: 0 1 auto; min-width: 0; }
 dialog.ayuda { background: var(--cuerpo); color: var(--tinta); border: 1px solid var(--marco);
                padding: 0.6rem 1rem; }
 dialog.ayuda::backdrop { background: color-mix(in srgb, var(--fondo) 60%, transparent); }
