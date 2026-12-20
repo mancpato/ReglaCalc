@@ -53,7 +53,7 @@ Reglas técnicas de este proyecto. La forma de trabajar está en
 
 ## Dónde estamos
 
-- Paso 23, fuera del plan, hecho (commit «Paso 23: versión mínima en pantalla chica»): con ancho ≤ 700 o alto ≤ 500 px la página muestra la regla, la tabla y el tema, en básico y sin nonio, lupa, factor ni recta; `node build-standalone.js` regenera `dist/regla-calculo.html`; pruebas 1 a 16 aprobadas.
+- Paso 23, fuera del plan, hecho; paso 24 (README y licencia MIT) hecho (commit «Paso 24: README y licencia»); paso 23 (commit «Paso 23: versión mínima en pantalla chica»): con ancho ≤ 700 o alto ≤ 500 px la página muestra la regla, la tabla y el tema, en básico y sin nonio, lupa, factor ni recta; `node build-standalone.js` regenera `dist/regla-calculo.html`; pruebas 1 a 16 aprobadas.
 - Lo siguiente: las revisiones manuales de Miguel; luego, si se decide, la lista "Posterior" de la sección 14.
 - Abierto: medición en la PC y en Firefox; revisión a ojo de los pasos 4 a 9 y 16 a 23 (en el 22, abrir la página única con doble clic y subirla al sitio; en el 23, la versión mínima en el teléfono de Miguel, que cierra también la prueba del pellizco), de los hitos 3 y 4 y de los tres temas en las tres máquinas; en avanzado, con los resultados del ejercicio, la página pasa 58 px de 800; a 390 px de ancho, las fórmulas del borde derecho del canvas ("x²", "1/x") salen cortadas.
 
