@@ -1,11 +1,28 @@
 # ReglaCalc
 
-Regla de cálculo digital e interactiva, hecha con p5.js. Funciona en el
+Regla de cálculo digital e interactiva, hecha con **p5.js**. Funciona en el
 navegador, sin servidor y sin conexión a internet.
 
 ## Por qué una regla de cálculo
 
 <!-- Miguel: aquí va tu nota personal sobre las reglas de cálculo. -->
+
+Cuando estudié matemáticas, había un amigo, le decíamos Vernier, porque siempre 
+traía en la bolsa de su camisa un Vernier, entre otras cosas: papeles, pluma,
+un gran clavo y una regla de cálculo. En ese momento no me llamó la atención.
+Conforme aprendí más matemáticas, especialmente al usarlas luego de salir de la 
+carrera, me comenzaron a interesar.
+
+Recientemente quise conseguir una y ya no encontré en las tiendas en La Paz. 
+Mi amigo Sergio Troyo, con quie compartía el gusto por la guitarra y las
+matemáticas, dijo que me conseguiría una. Desgraciadamente murio y ya no he
+podio platicar con él de nuestros temas de interés común.
+
+Descargué una para mi celular, de google play, pero casi no la uso. Al final de
+2026 tomé la iniciativa de hacer una con la receta que sigo para el software
+didáctico que desarrollo cotidianamente: página web autocontenida con **p5.js**,
+diseñada por mí y desarrollada con Claude Code. Fue un proyecto corto, 
+sencillo y muy instructivo para mí. 
 
 Una regla de cálculo multiplica sumando longitudes: cada número está
 dibujado a una distancia proporcional a su logaritmo, y deslizar una
